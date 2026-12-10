@@ -1,0 +1,2939 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACHTUNG, DIE KURVE!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Righteous&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #F4F1EA;
+      --grid-line: #E5E0D5;
+      --arena-bg: #FAF8F3;
+      --ink: #141413;
+      --ink-muted: rgba(20, 20, 19, 0.58);
+      --card-bg: #FAF8F3;
+      --btn-bg: #FFFFFF;
+      --btn-hover: #EAE5D9;
+      --pu-green: #268049;
+      --pu-red: #D93829;
+      --pu-blue: #2458A6;
+    }
+
+    html[data-theme="dark"] {
+      --bg-paper: #141413;
+      --grid-line: #222220;
+      --arena-bg: #1B1B19;
+      --ink: #F2EFE9;
+      --ink-muted: rgba(242, 239, 233, 0.58);
+      --card-bg: #1B1B19;
+      --btn-bg: #222220;
+      --btn-hover: #2E2E2B;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      box-shadow: none !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 28px 28px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-display {
+      font-family: 'Righteous', sans-serif;
+    }
+
+    .font-mono-swiss {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .swiss-box {
+      background-color: var(--card-bg);
+      border: 2px solid var(--ink);
+    }
+
+    .swiss-btn {
+      background-color: var(--btn-bg);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      transition: background-color 0.1s ease, color 0.1s ease;
+    }
+
+    .swiss-btn:hover:not(:disabled) {
+      background-color: var(--btn-hover);
+    }
+
+    .swiss-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .swiss-btn.active {
+      background-color: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    .swiss-btn-primary {
+      background-color: var(--ink);
+      color: var(--bg-paper);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .swiss-btn-primary:hover:not(:disabled) {
+      background-color: #D93829;
+      border-color: #D93829;
+      color: #FFFFFF;
+    }
+
+    .swiss-btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Feste 4-Spalten-Zeile in der Lobby ohne Springen */
+    .player-slot-grid {
+      display: grid;
+      grid-template-columns: 28px 1fr 98px 132px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .name-edit-input {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      width: 100%;
+      padding: 2px 4px;
+      outline: none;
+    }
+
+    .name-edit-input:not(:disabled):hover {
+      border-bottom-color: var(--ink-muted);
+    }
+
+    .name-edit-input:focus {
+      background-color: var(--btn-bg);
+      border-bottom-color: var(--ink);
+    }
+
+    .name-edit-input:disabled {
+      cursor: default;
+    }
+
+    .key-btn.listening {
+      background-color: #D93829 !important;
+      color: #FFFFFF !important;
+      border-color: #D93829 !important;
+    }
+
+    /* Monochromes Power-Up-Item in der Lobby */
+    .pu-lobby-item {
+      background-color: var(--btn-bg);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      opacity: 0.42;
+      transition: opacity 0.1s ease, background-color 0.1s ease;
+    }
+
+    .pu-lobby-item.enabled {
+      opacity: 1;
+      background-color: var(--card-bg);
+    }
+
+    .pu-lobby-item:hover:not(:disabled) {
+      background-color: var(--btn-hover);
+    }
+
+    .pu-lobby-item:disabled {
+      cursor: default;
+    }
+
+    /* Vollbild In-Game Layout */
+    #gameView {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #arenaStage {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #arenaFrame {
+      width: 100%;
+      height: 100%;
+      border: 2px solid var(--ink);
+      background-color: var(--arena-bg);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #mainCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #gameSidebar {
+      width: 315px;
+      flex-shrink: 0;
+      height: 100%;
+      border-left: 2px solid var(--ink);
+      background-color: var(--bg-paper);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 900px) {
+      #gameView {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+      }
+      #arenaStage {
+        width: 100%;
+        height: 68vh;
+        padding: 10px;
+      }
+      #gameSidebar {
+        width: 100%;
+        height: auto;
+        border-left: none;
+        border-top: 2px solid var(--ink);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- 1. LOBBY-ANSICHT                                                      -->
+  <!-- ===================================================================== -->
+  <div id="lobbyView" class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-7">
+    
+    <!-- SWISS MODERNISM HEADER -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 mb-5">
+      <div class="flex items-stretch gap-4 shrink-0">
+        <div class="w-[5px] bg-[var(--ink)]"></div>
+        <h1 class="font-display text-3xl sm:text-4xl md:text-[42px] leading-[0.94] tracking-tight uppercase">
+          ACHTUNG,<br>DIE KURVE!
+        </h1>
+      </div>
+
+      <!-- Horizontale Bauhaus-Linie rechts neben dem Titel -->
+      <div class="hidden md:block flex-1 h-[2px] bg-[var(--ink)] mx-6"></div>
+
+      <!-- Theme-Umschalter -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btnLobbyTheme" class="swiss-btn px-4 py-2.5 font-mono-swiss text-xs font-bold uppercase tracking-wider">
+          HELL-DRUCK / DUNKEL-DRUCK
+        </button>
+      </div>
+    </header>
+
+    <!-- KOMPAKTE BAUHAUS-LEISTE: LOKAL VS. ONLINE PEER-TO-PEER -->
+    <section class="swiss-box p-3.5 sm:p-4 mb-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        
+        <!-- Modus-Auswahl Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono-swiss text-xs font-extrabold px-2 py-1 bg-[var(--ink)] text-[var(--bg-paper)] mr-1">MODUS</span>
+          <button type="button" id="btnModeLocal" class="swiss-btn active px-3.5 py-2 font-mono-swiss text-xs font-extrabold uppercase">
+            LOKAL
+          </button>
+          <button type="button" id="btnModeHost" class="swiss-btn px-3.5 py-2 font-mono-swiss text-xs font-extrabold uppercase">
+            ONLINE RAUM ERSTELLEN
+          </button>
+          <button type="button" id="btnModeJoinToggle" class="swiss-btn px-3.5 py-2 font-mono-swiss text-xs font-extrabold uppercase">
+            ONLINE BEITRETEN
+          </button>
+        </div>
+
+        <!-- Dynamischer Status / Raum-Code / Beitreten-Eingabe -->
+        <div id="netBarRight" class="flex flex-wrap items-center gap-2">
+          
+          <!-- Ansicht: LOKAL -->
+          <div id="netPanelLocal" class="font-mono-swiss text-xs opacity-75">
+            SOFORT SPIELBAR AUF EINEM GERÄT (OFFLINE &amp; LOKAL)
+          </div>
+
+          <!-- Ansicht: HOST -->
+          <div id="netPanelHost" class="hidden flex flex-wrap items-center gap-2">
+            <div class="px-3 py-1.5 border-2 border-[var(--ink)] bg-[var(--btn-bg)] font-mono-swiss text-xs font-extrabold flex items-center gap-2">
+              <span class="opacity-65">RAUM:</span>
+              <span id="hostRoomCodeDisplay" class="tracking-widest text-[#D93829]">VERBINDE...</span>
+            </div>
+            <button type="button" id="btnCopyRoomLink" class="swiss-btn px-3 py-1.5 font-mono-swiss text-xs font-bold uppercase">
+              LINK KOPIEREN
+            </button>
+            <button type="button" id="btnCopyRoomCode" class="swiss-btn px-3 py-1.5 font-mono-swiss text-xs font-bold uppercase">
+              CODE KOPIEREN
+            </button>
+            <span id="hostPeerStatus" class="font-mono-swiss text-xs font-bold px-2 py-1 bg-[#268049] text-white">
+              0 GÄSTE
+            </span>
+          </div>
+
+          <!-- Ansicht: GAST BEITRETEN -->
+          <div id="netPanelJoin" class="hidden flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              id="joinCodeInput"
+              maxlength="10"
+              placeholder="Z.B. BAU-7K9Q"
+              class="px-3 py-1.5 border-2 border-[var(--ink)] bg-[var(--btn-bg)] font-mono-swiss text-xs font-extrabold uppercase w-36 outline-none"
+            />
+            <button type="button" id="btnConnectToHost" class="swiss-btn-primary px-4 py-1.5 font-mono-swiss text-xs font-extrabold uppercase">
+              VERBINDEN
+            </button>
+            <span id="guestStatusBadge" class="font-mono-swiss text-xs font-bold opacity-80">
+              CODE EINGEBEN
+            </span>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-SPALTEN BAUHAUS-RASTER -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- SEKTION 01: SPIELER & STEUERUNG (4 Spalten) -->
+      <section class="lg:col-span-4 swiss-box p-4 sm:p-5">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b-2 border-[var(--ink)]">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-swiss text-xs font-extrabold px-1.5 py-0.5 bg-[var(--ink)] text-[var(--bg-paper)]">01</span>
+            <h2 class="font-bold text-sm uppercase tracking-wider">SPIELER &amp; STEUERUNG</h2>
+          </div>
+          <span id="lobbyActiveCount" class="font-mono-swiss text-xs font-bold">4 AKTIV</span>
+        </div>
+
+        <p id="lobbyPlayerHint" class="text-xs opacity-70 mb-3">
+          Klicke auf einen Namen zum Ändern oder auf eine Taste zum Neubelegen.
+        </p>
+
+        <div id="playerSlotsList" class="space-y-2.5">
+          <!-- Wird per JS befüllt -->
+        </div>
+
+        <div id="lobbyMinPlayersWarning" class="hidden mt-3 p-2.5 border-2 border-[#D93829] bg-[#D93829]/10 text-[#D93829] font-mono-swiss text-xs font-bold">
+          MINDESTENS 2 AKTIVE SPIELER ERFORDERLICH!
+        </div>
+      </section>
+
+      <!-- SEKTION 02: ARENA & REGELN (4 Spalten) -->
+      <section class="lg:col-span-4 swiss-box p-4 sm:p-5 space-y-5">
+        <div class="flex items-center justify-between pb-3 border-b-2 border-[var(--ink)]">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-swiss text-xs font-extrabold px-1.5 py-0.5 bg-[var(--ink)] text-[var(--bg-paper)]">02</span>
+            <h2 class="font-bold text-sm uppercase tracking-wider">ARENA &amp; REGELN</h2>
+          </div>
+          <span id="hostOnlyBadgeSettings" class="hidden font-mono-swiss text-[10px] font-bold opacity-60">HOST-REGELN</span>
+        </div>
+
+        <!-- Zielpunktzahl -->
+        <div>
+          <div class="text-[11px] font-mono-swiss font-bold uppercase tracking-wider opacity-70 mb-1.5">ZIELPUNKTZAHL</div>
+          <div id="scoreSettingGroup" class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-val="10" class="swiss-btn py-2 font-mono-swiss text-xs font-bold">10</button>
+            <button type="button" data-val="15" class="swiss-btn py-2 font-mono-swiss text-xs font-bold active">15</button>
+            <button type="button" data-val="20" class="swiss-btn py-2 font-mono-swiss text-xs font-bold">20</button>
+            <button type="button" data-val="30" class="swiss-btn py-2 font-mono-swiss text-xs font-bold">30</button>
+          </div>
+        </div>
+
+        <!-- Geschwindigkeit & Außenwände -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="text-[11px] font-mono-swiss font-bold uppercase tracking-wider opacity-70 mb-1.5">GESCHWINDIGKEIT</div>
+            <div id="speedSettingGroup" class="grid grid-cols-3 gap-1">
+              <button type="button" data-val="slow" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold">LANGSAM</button>
+              <button type="button" data-val="normal" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold active">NORMAL</button>
+              <button type="button" data-val="fast" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold">SCHNELL</button>
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] font-mono-swiss font-bold uppercase tracking-wider opacity-70 mb-1.5">AUSSENWÄNDE</div>
+            <div id="wallSettingGroup" class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-val="solid" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold active">TÖDLICH</button>
+              <button type="button" data-val="wrap" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold">PORTAL</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Item-Frequenz -->
+        <div>
+          <div class="text-[11px] font-mono-swiss font-bold uppercase tracking-wider opacity-70 mb-1.5">ITEM-FREQUENZ</div>
+          <div id="itemFreqSettingGroup" class="grid grid-cols-5 gap-1">
+            <button type="button" data-val="rare" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold">SELTEN</button>
+            <button type="button" data-val="slow" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold">LANGSAM</button>
+            <button type="button" data-val="normal" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold active">NORMAL</button>
+            <button type="button" data-val="fast" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold">SCHNELL</button>
+            <button type="button" data-val="chaos" class="swiss-btn py-2 font-mono-swiss text-[10px] font-bold">CHAOS</button>
+          </div>
+        </div>
+
+        <!-- 4 Bauhaus-Arenen -->
+        <div>
+          <div class="text-[11px] font-mono-swiss font-bold uppercase tracking-wider opacity-70 mb-1.5">BAUHAUS-ARENA</div>
+          <div id="arenaGrid" class="grid grid-cols-2 gap-2">
+            <!-- Wird per JS befüllt -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKTION 03: POWER-UPS & START (4 Spalten) -->
+      <section class="lg:col-span-4 flex flex-col gap-4">
+        <div class="swiss-box p-4 sm:p-5">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b-2 border-[var(--ink)]">
+            <div class="flex items-center gap-2">
+              <span class="font-mono-swiss text-xs font-extrabold px-1.5 py-0.5 bg-[var(--ink)] text-[var(--bg-paper)]">03</span>
+              <h2 class="font-bold text-sm uppercase tracking-wider">POWER-UPS (<span id="puEnabledCount">20</span>/20)</h2>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" id="btnPuAllOn" class="swiss-btn px-2 py-1 font-mono-swiss text-[10px] font-bold">ALLE AN</button>
+              <button type="button" id="btnPuAllOff" class="swiss-btn px-2 py-1 font-mono-swiss text-[10px] font-bold">ALLE AUS</button>
+            </div>
+          </div>
+
+          <!-- Komplett schlicht & monochrom in der Lobby -->
+          <div id="powerupsLobbyGrid" class="grid grid-cols-2 gap-1.5 max-h-[385px] overflow-y-auto pr-0.5">
+            <!-- Wird per JS befüllt -->
+          </div>
+        </div>
+
+        <button type="button" id="btnStartGame" class="swiss-btn-primary w-full py-4 font-display text-xl tracking-wider uppercase">
+          SPIEL STARTEN →
+        </button>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. IN-GAME VOLLBILD-ANSICHT                                           -->
+  <!-- ===================================================================== -->
+  <div id="gameView" class="hidden">
+    
+    <!-- LINKS: GROSSE BAUHAUS-ARENA -->
+    <div id="arenaStage">
+      <div id="arenaFrame">
+        <canvas id="mainCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- RECHTS: GROSSES SCOREBOARD & RUNDENAUSWERTUNG -->
+    <aside id="gameSidebar">
+      
+      <!-- Sidebar Header -->
+      <div class="p-4 border-b-2 border-[var(--ink)]">
+        <div class="flex items-stretch justify-between gap-2 mb-3">
+          <div class="flex items-stretch gap-2.5">
+            <div class="w-1 bg-[var(--ink)]"></div>
+            <div class="font-display text-xl leading-[0.95] uppercase">ACHTUNG,<br>DIE KURVE!</div>
+          </div>
+          <div class="flex flex-col gap-1">
+            <button type="button" id="btnGameTheme" class="swiss-btn px-2 py-1 font-mono-swiss text-[10px] font-bold uppercase">HELL/DUNKEL</button>
+            <button type="button" id="btnBackToLobby" class="swiss-btn px-2 py-1 font-mono-swiss text-[10px] font-bold uppercase">← LOBBY</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between font-mono-swiss text-xs font-extrabold pt-2 border-t border-[var(--ink)]/30">
+          <span id="hudRoundLabel">RUNDE 1</span>
+          <span id="hudTargetLabel">ZIEL: 15</span>
+        </div>
+        <div class="flex items-center justify-between font-mono-swiss text-[10px] opacity-75 uppercase mt-1">
+          <span id="hudArenaLabel">KLASSIK</span>
+          <span id="hudItemFreqLabel">ITEMS: NORMAL</span>
+          <span id="hudStateLabel">BEREIT</span>
+        </div>
+      </div>
+
+      <!-- Spieler-Scoreboard -->
+      <div class="p-4 flex-1 space-y-2.5">
+        <div class="flex items-center justify-between font-mono-swiss text-[11px] font-bold uppercase opacity-70">
+          <span>PUNKTESTAND</span>
+          <span id="hudAliveLabel">4 / 4 AKTIV</span>
+        </div>
+        <div id="scoreboardList" class="space-y-2">
+          <!-- Wird per JS befüllt -->
+        </div>
+      </div>
+
+      <!-- Rundenende- & Matchsieg-Auswertung direkt in der Sidebar -->
+      <div id="roundSummaryBox" class="hidden p-4 border-t-2 border-[var(--ink)] bg-[var(--card-bg)] space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="roundSummaryTitle" class="font-mono-swiss text-xs font-extrabold uppercase tracking-wider">RUNDEN-ERGEBNIS</span>
+          <span class="font-mono-swiss text-[10px] font-bold px-1.5 py-0.5 bg-[var(--ink)] text-[var(--bg-paper)]">PUNKTE</span>
+        </div>
+
+        <div id="roundSummaryList" class="space-y-1.5">
+          <!-- +3 PKT, +2 PKT, +1 PKT, +0 PKT -->
+        </div>
+
+        <div id="roundSummaryActions" class="pt-1 space-y-2">
+          <button type="button" id="btnNextRound" class="swiss-btn-primary w-full py-3 font-mono-swiss text-xs font-extrabold uppercase tracking-wider">
+            NÄCHSTE RUNDE [LEERTASTE]
+          </button>
+          <button type="button" id="btnSummaryLobby" class="hidden swiss-btn w-full py-2.5 font-mono-swiss text-xs font-bold uppercase tracking-wider">
+            ZURÜCK ZUR LOBBY
+          </button>
+        </div>
+      </div>
+
+      <!-- Legende der In-Game Power-Up-Farben -->
+      <div class="p-3 border-t-2 border-[var(--ink)] font-mono-swiss text-[10px] flex items-center justify-between">
+        <span class="flex items-center gap-1 font-bold"><span class="inline-block w-2.5 h-2.5 bg-[#268049]"></span> ICH</span>
+        <span class="flex items-center gap-1 font-bold"><span class="inline-block w-2.5 h-2.5 bg-[#D93829]"></span> GEGNER</span>
+        <span class="flex items-center gap-1 font-bold"><span class="inline-block w-2.5 h-2.5 bg-[#2458A6]"></span> ALLE</span>
+      </div>
+
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * ACHTUNG, DIE KURVE! — SWISS MODERNISM / BAUHAUS EDITION (LOKAL & P2P)
+     * - Kostenloser Peer-to-Peer Online-Multiplayer via PeerJS 1.5.5 + Google STUN
+     * - Host-autoritäre Physik & Synchronisation (logische Arena-Größe arenaW x arenaH)
+     * - Geometrische Kapsel-Kollision im 2D Spatial Hash Grid (24px Zellen)
+     * - Synchrones 1.0px Micro-Stepping & alle 20 Bauhaus Power-Ups
+     * =========================================================================
+     */
+
+    // --- FARBEN & KONSTANTEN ---
+    const PU_COLOR_SELF   = '#268049'; // Grün: wirkt auf Sammler
+    const PU_COLOR_ENEMY  = '#D93829'; // Rot: wirkt auf Gegner
+    const PU_COLOR_GLOBAL = '#2458A6'; // Blau: wirkt auf alle / Arena
+
+    const BAUHAUS_PLAYERS = [
+      { id: 0, name: 'P1', color: '#D93829', type: 'human', leftKey: 'ArrowLeft', rightKey: 'ArrowRight', peerId: null },
+      { id: 1, name: 'P2', color: '#2458A6', type: 'bot',   leftKey: 'KeyA',      rightKey: 'KeyD',       peerId: null },
+      { id: 2, name: 'P3', color: '#E6A817', type: 'bot',   leftKey: 'KeyJ',      rightKey: 'KeyL',       peerId: null },
+      { id: 3, name: 'P4', color: '#268049', type: 'bot',   leftKey: 'KeyQ',      rightKey: 'KeyW',       peerId: null },
+      { id: 4, name: 'P5', color: '#E0651E', type: 'off',   leftKey: 'KeyV',      rightKey: 'KeyB',       peerId: null },
+      { id: 5, name: 'P6', color: '#7A3E9D', type: 'off',   leftKey: 'Numpad4',   rightKey: 'Numpad6',    peerId: null }
+    ];
+
+    const SPEED_VALUES = {
+      slow: 132,
+      normal: 170,
+      fast: 215
+    };
+    const TURN_RATE = 3.25;
+    const BASE_RADIUS = 1.8;         // Feine Linie (~3.6px Durchmesser)
+    const PREVIEW_DURATION = 1.5;    // 1.5s Rundenstart-Vorschau
+    const INITIAL_GRACE_TIME = 0.35; // Erste 0.35s keine Kollisionsspur
+
+    const ITEM_FREQ_PRESETS = {
+      rare:   { label: 'SELTEN',  interval: 7.5, maxItems: 3,  initialDelay: 4.5 },
+      slow:   { label: 'LANGSAM', interval: 5.0, maxItems: 4,  initialDelay: 3.0 },
+      normal: { label: 'NORMAL',  interval: 3.2, maxItems: 6,  initialDelay: 2.0 },
+      fast:   { label: 'SCHNELL', interval: 1.8, maxItems: 9,  initialDelay: 1.0 },
+      chaos:  { label: 'CHAOS',   interval: 0.9, maxItems: 14, initialDelay: 0.5 }
+    };
+
+    const ARENAS = [
+      {
+        id: 'classic',
+        name: 'KLASSIK',
+        desc: 'Freies Bauhaus-Rechteck',
+        buildObstacles: () => []
+      },
+      {
+        id: 'monolith',
+        name: 'MONOLITH',
+        desc: 'Feste geometrische Blöcke',
+        buildObstacles: (w, h) => [
+          { x: w * 0.24 - 22, y: h * 0.28 - 22, w: 44, h: 44 },
+          { x: w * 0.76 - 22, y: h * 0.28 - 22, w: 44, h: 44 },
+          { x: w * 0.24 - 22, y: h * 0.72 - 22, w: 44, h: 44 },
+          { x: w * 0.76 - 22, y: h * 0.72 - 22, w: 44, h: 44 },
+          { x: w * 0.50 - 30, y: h * 0.50 - 30, w: 60, h: 60 }
+        ]
+      },
+      {
+        id: 'compression',
+        name: 'KOMPRESSION',
+        desc: 'Rahmen schrumpft langsam',
+        buildObstacles: () => []
+      },
+      {
+        id: 'cross',
+        name: 'KREUZUNG',
+        desc: 'Symmetrische Balken mit Mitte',
+        buildObstacles: (w, h) => {
+          const t = 22;
+          const lenW = w * 0.22;
+          const lenH = h * 0.22;
+          return [
+            { x: w * 0.5 - t / 2, y: h * 0.14, w: t, h: lenH },
+            { x: w * 0.5 - t / 2, y: h * 0.86 - lenH, w: t, h: lenH },
+            { x: w * 0.14, y: h * 0.5 - t / 2, w: lenW, h: t },
+            { x: w * 0.86 - lenW, y: h * 0.5 - t / 2, w: lenW, h: t }
+          ];
+        }
+      }
+    ];
+
+    // Alle 20 Power-Ups mit erlaubten Farbmodi ('self' = Grün, 'enemy' = Rot, 'global' = Blau)
+    const POWERUP_DEFS = [
+      { id: 'SPEED',    name: 'TEMPO',         modes: ['self', 'enemy', 'global'], duration: 4.5, svg: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>' },
+      { id: 'SLOW',     name: 'SCHNECKE',      modes: ['self', 'enemy', 'global'], duration: 5.0, svg: '<circle cx="12" cy="13" r="6"/><path d="M12 13a3 3 0 1 0-3-3"/><path d="M4 19h16"/>' },
+      { id: 'THICK',    name: 'BREIT',         modes: ['self', 'enemy', 'global'], duration: 5.5, svg: '<rect x="4" y="7" width="16" height="10"/>' },
+      { id: 'THIN',     name: 'SCHMAL',        modes: ['self', 'enemy', 'global'], duration: 5.5, svg: '<line x1="3" y1="12" x2="21" y2="12" stroke-width="2"/>' },
+      { id: 'GHOST',    name: 'GEIST',         modes: ['self', 'global'],          duration: 4.5, svg: '<path d="M6 20V10a6 6 0 0 1 12 0v10l-3-2-3 2-3-2-3 2z"/>' },
+      { id: 'ERASER',   name: 'RADIERER',      modes: ['global'],                  duration: 0,   svg: '<path d="M4 16l8-8 6 6-5 5H7l-3-3z"/><line x1="3" y1="20" x2="21" y2="20"/>' },
+      { id: 'PORTAL',   name: 'PORTAL',        modes: ['global'],                  duration: 6.5, svg: '<rect x="4" y="4" width="16" height="16" stroke-dasharray="3 3"/>' },
+      { id: 'CONFUSE',  name: 'INVERTIERT',    modes: ['enemy', 'global'],         duration: 4.5, svg: '<path d="M7 7l10 10M17 7L7 17"/><path d="M7 17h4v-4M17 7h-4v4"/>' },
+      { id: 'ANGLE90',  name: '90°-WINKEL',    modes: ['self', 'enemy', 'global'], duration: 5.5, svg: '<path d="M5 19V6h14"/>' },
+      { id: 'SCISSORS', name: 'SCHERE',        modes: ['self'],                    duration: 5.5, svg: '<circle cx="7" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><path d="M9 8.5L19 17M9 15.5L19 7"/>' },
+      { id: 'SHIELD',   name: 'SCHILD',        modes: ['self'],                    duration: 0,   svg: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/>' },
+      { id: 'DRILL',    name: 'TUNNELBOHRER',  modes: ['self', 'global'],          duration: 0,   svg: '<line x1="3" y1="12" x2="17" y2="12"/><polygon points="21,12 15,8 15,16"/>' },
+      { id: 'BLOCK',    name: 'BAUHAUS-BLOCK', modes: ['self', 'enemy', 'global'], duration: 0,   svg: '<rect x="5" y="5" width="14" height="14"/>' },
+      { id: 'AGILE',    name: 'ENGE KURVEN',   modes: ['self', 'enemy', 'global'], duration: 5.0, svg: '<path d="M6 18c0-8 12-8 12 0"/><circle cx="12" cy="8" r="2"/>' },
+      { id: 'DASH',     name: 'SPRUNG',        modes: ['self', 'enemy', 'global'], duration: 0,   svg: '<path d="M4 12h8"/><polygon points="15,12 10,8 10,16"/><polygon points="21,12 16,8 16,16"/>' },
+      { id: 'SWAP',     name: 'PLATZTAUSCH',   modes: ['self', 'global'],          duration: 0,   svg: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>' },
+      { id: 'BLACKOUT', name: 'BLACKOUT',      modes: ['global'],                  duration: 3.0, svg: '<circle cx="12" cy="12" r="7"/><line x1="4" y1="4" x2="20" y2="20"/>' },
+      { id: 'MAGNET',   name: 'ITEM-MAGNET',   modes: ['self', 'enemy', 'global'], duration: 5.5, svg: '<path d="M6 5v7a6 6 0 0 0 12 0V5"/><line x1="6" y1="8" x2="9" y2="8"/><line x1="15" y1="8" x2="18" y2="8"/>' },
+      { id: 'CLONE',    name: 'SPIEGEL-KLON',  modes: ['self', 'enemy'],           duration: 4.5, svg: '<line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/>' },
+      { id: 'RAIN',     name: 'ITEM-REGEN',    modes: ['global'],                  duration: 0,   svg: '<circle cx="7" cy="7" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>' }
+    ];
+
+    // --- GLOBALER ZUSTAND ---
+    const config = {
+      arenaId: 'classic',
+      targetScore: 15,
+      speed: 'normal',
+      walls: 'solid',
+      itemFreq: 'normal',
+      enabledPowerups: new Set(POWERUP_DEFS.map(p => p.id))
+    };
+
+    let lobbySlots = JSON.parse(JSON.stringify(BAUHAUS_PLAYERS));
+    let listeningBinding = null; // { slotId, side: 'left' | 'right' }
+
+    // Netzwerk-Zustand (PeerJS P2P)
+    let netMode = 'local'; // 'local' | 'host' | 'guest'
+    let peerInstance = null;
+    let roomCode = '';
+    let hostConnections = new Map(); // peerId -> DataConnection
+    let guestConnection = null;      // DataConnection zum Host
+    let mySlotId = 0;                // Slot-ID des Gastes beim Online-Spielen
+    let guestLocalLeftKey = 'ArrowLeft';
+    let guestLocalRightKey = 'ArrowRight';
+    let lastSentGuestSteer = 0;
+    let pendingNewSegments = [];     // Neue Spursegmente für den nächsten Broadcast
+    let netSyncAccumulator = 0;
+
+    // Laufendes Match
+    let gameState = 'lobby'; // 'lobby' | 'preview' | 'playing' | 'round_over' | 'match_over'
+    let roundNumber = 1;
+    let previewTimer = 0;
+    let roundElapsed = 0;
+    let powerupSpawnTimer = 2.0;
+    let shrinkInset = 0;
+    let shakeTimer = 0;
+    let globalPortalTimer = 0;
+    let globalBlackoutTimer = 0;
+    let globalMagnetTimer = 0;
+
+    let players = [];
+    let deathOrder = [];
+    let powerups = [];
+    let obstacles = [];
+    let particles = [];
+    let crashMarks = [];
+    let laserBeams = [];
+
+    const keysDown = new Set();
+
+    // --- CANVAS & HI-DPI SETUP ---
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    const trailCanvas = document.createElement('canvas');
+    const trailCtx = trailCanvas.getContext('2d');
+
+    let ARENA_W = 900;
+    let ARENA_H = 700;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // --- 2D SPATIAL HASH GRID FÜR KAPSEL-KOLLISIONEN ---
+    const CELL_SIZE = 24;
+    let gridCols = 40;
+    let gridRows = 32;
+    let spatialGrid = [];
+    let allCapsules = [];
+    let nextCapsuleId = 1;
+
+    function resetSpatialGrid() {
+      gridCols = Math.ceil(ARENA_W / CELL_SIZE) + 1;
+      gridRows = Math.ceil(ARENA_H / CELL_SIZE) + 1;
+      spatialGrid = Array.from({ length: gridCols * gridRows }, () => []);
+      allCapsules = [];
+      nextCapsuleId = 1;
+      pendingNewSegments = [];
+      trailCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+    }
+
+    function addCapsule(x1, y1, x2, y2, r, playerId, color, arcLen) {
+      const cap = {
+        id: nextCapsuleId++,
+        x1, y1, x2, y2,
+        r,
+        playerId,
+        color,
+        arcLen,
+        removed: false
+      };
+      allCapsules.push(cap);
+
+      const minX = Math.max(0, Math.floor((Math.min(x1, x2) - r - 2) / CELL_SIZE));
+      const maxX = Math.min(gridCols - 1, Math.floor((Math.max(x1, x2) + r + 2) / CELL_SIZE));
+      const minY = Math.max(0, Math.floor((Math.min(y1, y2) - r - 2) / CELL_SIZE));
+      const maxY = Math.min(gridRows - 1, Math.floor((Math.max(y1, y2) + r + 2) / CELL_SIZE));
+
+      for (let gy = minY; gy <= maxY; gy++) {
+        const rowOff = gy * gridCols;
+        for (let gx = minX; gx <= maxX; gx++) {
+          spatialGrid[rowOff + gx].push(cap);
+        }
+      }
+
+      drawCapsuleOnCtx(trailCtx, cap);
+
+      if (netMode === 'host') {
+        pendingNewSegments.push({ x1, y1, x2, y2, r, color });
+      }
+      return cap;
+    }
+
+    function drawCapsuleOnCtx(targetCtx, cap) {
+      targetCtx.save();
+      targetCtx.strokeStyle = cap.color;
+      targetCtx.lineWidth = cap.r * 2;
+      targetCtx.lineCap = 'round';
+      targetCtx.beginPath();
+      targetCtx.moveTo(cap.x1, cap.y1);
+      targetCtx.lineTo(cap.x2, cap.y2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    function rebuildTrailCanvasFromCapsules() {
+      trailCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+      for (let i = 0; i < allCapsules.length; i++) {
+        const cap = allCapsules[i];
+        if (!cap.removed) {
+          drawCapsuleOnCtx(trailCtx, cap);
+        }
+      }
+    }
+
+    function broadcastFullTrailsReset() {
+      if (netMode !== 'host') return;
+      pendingNewSegments = [];
+      const activeSegs = allCapsules
+        .filter(c => !c.removed)
+        .map(c => ({ x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2, r: c.r, color: c.color }));
+      broadcastToGuests({ type: 'trails_reset', segments: activeSegs });
+    }
+
+    function distPointToSegmentSq(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) {
+        const ddx = px - x1;
+        const ddy = py - y1;
+        return ddx * ddx + ddy * ddy;
+      }
+      let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      const projX = x1 + t * dx;
+      const projY = y1 + t * dy;
+      const ddx = px - projX;
+      const ddy = py - projY;
+      return ddx * ddx + ddy * ddy;
+    }
+
+    function checkTrailCollisionForPlayer(player, px, py, headR) {
+      const gx = Math.floor(px / CELL_SIZE);
+      const gy = Math.floor(py / CELL_SIZE);
+
+      for (let oy = -1; oy <= 1; oy++) {
+        const cy = gy + oy;
+        if (cy < 0 || cy >= gridRows) continue;
+        const rowOff = cy * gridCols;
+        for (let ox = -1; ox <= 1; ox++) {
+          const cx = gx + ox;
+          if (cx < 0 || cx >= gridCols) continue;
+          const bucket = spatialGrid[rowOff + cx];
+          for (let i = 0; i < bucket.length; i++) {
+            const cap = bucket[i];
+            if (cap.removed) continue;
+
+            if (cap.playerId === player.id) {
+              const arcDiff = player.arcLen - cap.arcLen;
+              if (arcDiff < (headR + cap.r) * 2.5) continue;
+            }
+
+            const hitDist = (headR + cap.r) * 0.94;
+            if (distPointToSegmentSq(px, py, cap.x1, cap.y1, cap.x2, cap.y2) < hitDist * hitDist) {
+              return cap;
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function isPointOccupiedForAI(px, py, margin = 4) {
+      const gx = Math.floor(px / CELL_SIZE);
+      const gy = Math.floor(py / CELL_SIZE);
+      for (let oy = -1; oy <= 1; oy++) {
+        const cy = gy + oy;
+        if (cy < 0 || cy >= gridRows) continue;
+        const rowOff = cy * gridCols;
+        for (let ox = -1; ox <= 1; ox++) {
+          const cx = gx + ox;
+          if (cx < 0 || cx >= gridCols) continue;
+          const bucket = spatialGrid[rowOff + cx];
+          for (let i = 0; i < bucket.length; i++) {
+            const cap = bucket[i];
+            if (cap.removed) continue;
+            const r = cap.r + margin;
+            if (distPointToSegmentSq(px, py, cap.x1, cap.y1, cap.x2, cap.y2) < r * r) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function eraseCapsulesInRadius(cx, cy, radius) {
+      let changed = false;
+      const rSq = radius * radius;
+      for (let i = 0; i < allCapsules.length; i++) {
+        const cap = allCapsules[i];
+        if (cap.removed) continue;
+        const mx = (cap.x1 + cap.x2) * 0.5;
+        const my = (cap.y1 + cap.y2) * 0.5;
+        const dx = mx - cx;
+        const dy = my - cy;
+        if (dx * dx + dy * dy <= rSq) {
+          cap.removed = true;
+          changed = true;
+        }
+      }
+      if (changed) {
+        rebuildTrailCanvasFromCapsules();
+        broadcastFullTrailsReset();
+      }
+    }
+
+    function eraseCapsulesAlongBeam(x1, y1, x2, y2, beamHalfWidth) {
+      let changed = false;
+      for (let i = 0; i < allCapsules.length; i++) {
+        const cap = allCapsules[i];
+        if (cap.removed) continue;
+        const mx = (cap.x1 + cap.x2) * 0.5;
+        const my = (cap.y1 + cap.y2) * 0.5;
+        const r = beamHalfWidth + cap.r;
+        if (distPointToSegmentSq(mx, my, x1, y1, x2, y2) <= r * r) {
+          cap.removed = true;
+          changed = true;
+        }
+      }
+      if (changed) {
+        rebuildTrailCanvasFromCapsules();
+        broadcastFullTrailsReset();
+      }
+    }
+
+    // --- PEER-TO-PEER (PEERJS) NETZWERK-ENGINE ---
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'BAU-';
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function destroyPeerSession() {
+      if (peerInstance) {
+        try { peerInstance.destroy(); } catch (e) {}
+        peerInstance = null;
+      }
+      hostConnections.clear();
+      guestConnection = null;
+      roomCode = '';
+      // Online-Slots bereinigen
+      lobbySlots.forEach((s, idx) => {
+        if (s.type === 'online') {
+          s.type = idx === 0 ? 'human' : (idx <= 3 ? 'bot' : 'off');
+          s.peerId = null;
+        }
+      });
+    }
+
+    function setNetModeUI(mode) {
+      netMode = mode;
+      document.getElementById('btnModeLocal').classList.toggle('active', mode === 'local');
+      document.getElementById('btnModeHost').classList.toggle('active', mode === 'host');
+      document.getElementById('btnModeJoinToggle').classList.toggle('active', mode === 'guest');
+
+      document.getElementById('netPanelLocal').classList.toggle('hidden', mode !== 'local');
+      document.getElementById('netPanelHost').classList.toggle('hidden', mode !== 'host');
+      document.getElementById('netPanelJoin').classList.toggle('hidden', mode !== 'guest');
+
+      const isGuest = mode === 'guest';
+      document.getElementById('hostOnlyBadgeSettings').classList.toggle('hidden', !isGuest);
+      document.getElementById('btnStartGame').disabled = isGuest;
+      document.getElementById('btnStartGame').textContent = isGuest
+        ? 'WARTE AUF HOST...'
+        : 'SPIEL STARTEN →';
+
+      // Einstellungen für Gast schreibgeschützt schalten
+      const settingBtns = document.querySelectorAll('#scoreSettingGroup button, #speedSettingGroup button, #wallSettingGroup button, #itemFreqSettingGroup button, #btnPuAllOn, #btnPuAllOff');
+      settingBtns.forEach(b => { b.disabled = isGuest; });
+    }
+
+    function startHostingRoom() {
+      destroyPeerSession();
+      setNetModeUI('host');
+      roomCode = generateRoomCode();
+      document.getElementById('hostRoomCodeDisplay').textContent = 'VERBINDE...';
+      document.getElementById('hostPeerStatus').textContent = '0 GÄSTE';
+
+      if (typeof Peer === 'undefined') {
+        document.getElementById('hostRoomCodeDisplay').textContent = 'PEERJS FEHLT';
+        return;
+      }
+
+      peerInstance = new Peer(roomCode, {
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        }
+      });
+
+      peerInstance.on('open', (id) => {
+        roomCode = id;
+        document.getElementById('hostRoomCodeDisplay').textContent = id;
+        try { window.history.replaceState(null, '', '#' + id); } catch (e) {}
+      });
+
+      peerInstance.on('connection', (conn) => {
+        conn.on('open', () => {
+          // Freien Slot für den Gast suchen (zuerst 'off', dann 'bot')
+          let freeSlot = lobbySlots.find(s => s.id > 0 && s.type === 'off');
+          if (!freeSlot) freeSlot = lobbySlots.find(s => s.id > 0 && s.type === 'bot');
+
+          if (!freeSlot) {
+            conn.send({ type: 'room_full' });
+            setTimeout(() => conn.close(), 300);
+            return;
+          }
+
+          freeSlot.type = 'online';
+          freeSlot.peerId = conn.peer;
+          freeSlot.remoteSteer = 0;
+          hostConnections.set(conn.peer, conn);
+
+          updateHostGuestBadge();
+          renderLobbyPlayers();
+
+          conn.send({
+            type: 'welcome',
+            assignedSlotId: freeSlot.id,
+            lobbyState: serializeLobbyState()
+          });
+          broadcastLobbyState();
+        });
+
+        conn.on('data', (msg) => {
+          handleHostReceivedMessage(conn.peer, msg);
+        });
+
+        conn.on('close', () => {
+          hostConnections.delete(conn.peer);
+          const slot = lobbySlots.find(s => s.peerId === conn.peer);
+          if (slot) {
+            slot.type = 'bot';
+            slot.peerId = null;
+            slot.remoteSteer = 0;
+          }
+          updateHostGuestBadge();
+          renderLobbyPlayers();
+          broadcastLobbyState();
+        });
+      });
+
+      peerInstance.on('error', (err) => {
+        document.getElementById('hostRoomCodeDisplay').textContent = 'FEHLER (' + err.type + ')';
+      });
+    }
+
+    function updateHostGuestBadge() {
+      const count = hostConnections.size;
+      document.getElementById('hostPeerStatus').textContent = count === 1 ? '1 GAST' : `${count} GÄSTE`;
+    }
+
+    function serializeLobbyState() {
+      return {
+        slots: lobbySlots.map(s => ({
+          id: s.id,
+          name: s.name,
+          color: s.color,
+          type: s.type,
+          leftKey: s.leftKey,
+          rightKey: s.rightKey
+        })),
+        config: {
+          arenaId: config.arenaId,
+          targetScore: config.targetScore,
+          speed: config.speed,
+          walls: config.walls,
+          itemFreq: config.itemFreq,
+          enabledPowerups: Array.from(config.enabledPowerups)
+        }
+      };
+    }
+
+    function broadcastToGuests(payload) {
+      if (netMode !== 'host') return;
+      hostConnections.forEach(conn => {
+        if (conn.open) {
+          conn.send(payload);
+        }
+      });
+    }
+
+    function broadcastLobbyState() {
+      if (netMode !== 'host') return;
+      broadcastToGuests({
+        type: 'lobby_update',
+        lobbyState: serializeLobbyState()
+      });
+    }
+
+    function handleHostReceivedMessage(peerId, msg) {
+      if (!msg || typeof msg !== 'object') return;
+      const slot = lobbySlots.find(s => s.peerId === peerId);
+      if (!slot) return;
+
+      if (msg.type === 'guest_name') {
+        const clean = String(msg.name || '').trim().slice(0, 12);
+        if (clean) {
+          slot.name = clean;
+          const liveP = players.find(p => p.id === slot.id);
+          if (liveP) liveP.name = clean;
+          renderLobbyPlayers();
+          broadcastLobbyState();
+        }
+      } else if (msg.type === 'guest_steer') {
+        const val = Number(msg.steer);
+        slot.remoteSteer = val < 0 ? -1 : (val > 0 ? 1 : 0);
+        const liveP = players.find(p => p.id === slot.id);
+        if (liveP) liveP.remoteSteer = slot.remoteSteer;
+      }
+    }
+
+    function connectAsGuest(targetCode) {
+      const cleanCode = String(targetCode || '').trim().toUpperCase();
+      if (!cleanCode) return;
+
+      destroyPeerSession();
+      setNetModeUI('guest');
+      document.getElementById('joinCodeInput').value = cleanCode;
+      const statusBadge = document.getElementById('guestStatusBadge');
+      statusBadge.textContent = 'VERBINDE...';
+
+      if (typeof Peer === 'undefined') {
+        statusBadge.textContent = 'PEERJS FEHLT';
+        return;
+      }
+
+      peerInstance = new Peer({
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        }
+      });
+
+      peerInstance.on('open', () => {
+        const conn = peerInstance.connect(cleanCode, { reliable: true });
+        guestConnection = conn;
+
+        conn.on('open', () => {
+          statusBadge.textContent = 'VERBUNDEN ✓';
+          statusBadge.style.color = '#268049';
+        });
+
+        conn.on('data', (msg) => {
+          handleGuestReceivedMessage(msg);
+        });
+
+        conn.on('close', () => {
+          statusBadge.textContent = 'GETRENNT';
+          statusBadge.style.color = '#D93829';
+          if (gameState !== 'lobby') {
+            returnToLobby();
+          }
+        });
+
+        conn.on('error', () => {
+          statusBadge.textContent = 'VERBINDUNGSFEHLER';
+          statusBadge.style.color = '#D93829';
+        });
+      });
+
+      peerInstance.on('error', () => {
+        statusBadge.textContent = 'RAUM NICHT GEFUNDEN';
+        statusBadge.style.color = '#D93829';
+      });
+    }
+
+    function applyLobbyStateFromHost(state) {
+      if (!state) return;
+      state.slots.forEach((remoteSlot, idx) => {
+        if (lobbySlots[idx]) {
+          lobbySlots[idx].name = remoteSlot.name;
+          lobbySlots[idx].type = remoteSlot.type;
+          lobbySlots[idx].leftKey = remoteSlot.leftKey;
+          lobbySlots[idx].rightKey = remoteSlot.rightKey;
+        }
+      });
+
+      config.arenaId = state.config.arenaId;
+      config.targetScore = state.config.targetScore;
+      config.speed = state.config.speed;
+      config.walls = state.config.walls;
+      config.itemFreq = state.config.itemFreq;
+      config.enabledPowerups = new Set(state.config.enabledPowerups);
+
+      syncSettingButtonsVisuals();
+      renderLobbyPlayers();
+      renderLobbyArenas();
+      renderLobbyPowerups();
+    }
+
+    function handleGuestReceivedMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'room_full') {
+        document.getElementById('guestStatusBadge').textContent = 'RAUM VOLL';
+        return;
+      }
+
+      if (msg.type === 'welcome') {
+        mySlotId = msg.assignedSlotId;
+        applyLobbyStateFromHost(msg.lobbyState);
+        return;
+      }
+
+      if (msg.type === 'lobby_update') {
+        applyLobbyStateFromHost(msg.lobbyState);
+        return;
+      }
+
+      if (msg.type === 'return_lobby') {
+        returnToLobby();
+        return;
+      }
+
+      if (msg.type === 'round_start') {
+        ARENA_W = msg.arenaW;
+        ARENA_H = msg.arenaH;
+        roundNumber = msg.roundNumber;
+        config.arenaId = msg.arenaId;
+        config.targetScore = msg.targetScore;
+        config.walls = msg.walls;
+        config.itemFreq = msg.itemFreq;
+
+        if (gameState === 'lobby') {
+          document.getElementById('lobbyView').classList.add('hidden');
+          const gv = document.getElementById('gameView');
+          gv.classList.remove('hidden');
+          gv.style.display = 'flex';
+        }
+
+        resizeArenaCanvas(false);
+        resetSpatialGrid();
+
+        obstacles = msg.obstacles || [];
+        powerups = [];
+        particles = [];
+        crashMarks = [];
+        laserBeams = [];
+        shrinkInset = 0;
+        globalPortalTimer = 0;
+        globalBlackoutTimer = 0;
+        previewTimer = PREVIEW_DURATION;
+        gameState = 'preview';
+
+        players = msg.players.map(p => ({
+          ...p,
+          effects: p.effects || {}
+        }));
+
+        const arenaObj = ARENAS.find(a => a.id === config.arenaId);
+        const freqObj = ITEM_FREQ_PRESETS[config.itemFreq] || ITEM_FREQ_PRESETS.normal;
+        document.getElementById('roundSummaryBox').classList.add('hidden');
+        document.getElementById('hudRoundLabel').textContent = `RUNDE ${roundNumber}`;
+        document.getElementById('hudTargetLabel').textContent = `ZIEL: ${config.targetScore}`;
+        document.getElementById('hudArenaLabel').textContent = arenaObj ? arenaObj.name : 'KLASSIK';
+        document.getElementById('hudItemFreqLabel').textContent = `ITEMS: ${freqObj.label}`;
+        document.getElementById('hudStateLabel').textContent = 'START-VORSCHAU';
+
+        updateScoreboardHUD();
+        renderGame();
+        return;
+      }
+
+      if (msg.type === 'trails_reset') {
+        trailCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+        (msg.segments || []).forEach(seg => {
+          drawCapsuleOnCtx(trailCtx, seg);
+        });
+        return;
+      }
+
+      if (msg.type === 'tick') {
+        gameState = msg.gameState;
+        previewTimer = msg.previewTimer;
+        shrinkInset = msg.shrinkInset;
+        globalPortalTimer = msg.globalPortalTimer;
+        globalBlackoutTimer = msg.globalBlackoutTimer;
+        obstacles = msg.obstacles || obstacles;
+
+        document.getElementById('hudStateLabel').textContent =
+          gameState === 'preview' ? 'START-VORSCHAU' : (gameState === 'playing' ? 'LÄUFT' : 'RUNDE VORBEI');
+
+        // Neue Spursegmente auf das Gast-Spurencanvas zeichnen
+        if (msg.newSegments && msg.newSegments.length > 0) {
+          for (let i = 0; i < msg.newSegments.length; i++) {
+            drawCapsuleOnCtx(trailCtx, msg.newSegments[i]);
+          }
+        }
+
+        // Power-Ups aktualisieren
+        powerups = (msg.powerups || []).map(pu => ({
+          ...pu,
+          def: POWERUP_DEFS.find(d => d.id === pu.defId) || POWERUP_DEFS[0]
+        }));
+
+        // Spielerpositionen & Effekte aktualisieren
+        if (msg.players) {
+          msg.players.forEach(rp => {
+            const lp = players.find(p => p.id === rp.id);
+            if (lp) {
+              if (lp.alive && !rp.alive) {
+                crashMarks.push({ x: rp.x, y: rp.y, color: lp.color });
+                spawnBauhausExplosion(rp.x, rp.y, lp.color, 18);
+                shakeTimer = 0.16;
+              }
+              lp.x = rp.x;
+              lp.y = rp.y;
+              lp.angle = rp.angle;
+              lp.alive = rp.alive;
+              lp.score = rp.score;
+              lp.shield = rp.shield;
+              lp.effects = rp.effects || {};
+            }
+          });
+        }
+
+        updateScoreboardHUD();
+        return;
+      }
+
+      if (msg.type === 'round_over') {
+        gameState = msg.matchWon ? 'match_over' : 'round_over';
+        document.getElementById('hudStateLabel').textContent = msg.matchWon ? 'MATCH BEENDET' : 'RUNDE VORBEI';
+
+        const summaryBox = document.getElementById('roundSummaryBox');
+        const summaryTitle = document.getElementById('roundSummaryTitle');
+        const summaryList = document.getElementById('roundSummaryList');
+        const btnNext = document.getElementById('btnNextRound');
+        const btnLobby = document.getElementById('btnSummaryLobby');
+
+        summaryBox.classList.remove('hidden');
+        summaryList.innerHTML = '';
+
+        (msg.ranking || []).forEach((item, rankIdx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-2.5 py-1.5 border border-[var(--ink)] bg-[var(--btn-bg)] text-xs';
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono-swiss font-bold opacity-60">${rankIdx + 1}.</span>
+              <span class="w-3 h-3 border border-[var(--ink)] shrink-0" style="background:${item.color};"></span>
+              <span class="font-bold truncate">${item.name}</span>
+            </div>
+            <span class="font-mono-swiss font-extrabold ${item.gain > 0 ? 'text-[#268049]' : 'opacity-50'}">+${item.gain} PKT</span>
+          `;
+          summaryList.appendChild(row);
+        });
+
+        summaryTitle.textContent = msg.title;
+        btnNext.disabled = true;
+        btnNext.textContent = msg.matchWon ? 'WARTE AUF HOST...' : 'WARTE AUF NÄCHSTE RUNDE...';
+        btnLobby.classList.toggle('hidden', !msg.matchWon);
+      }
+    }
+
+    // --- HILFSFUNKTIONEN ---
+    function formatKeyLabel(code) {
+      if (!code) return '—';
+      const map = {
+        ArrowLeft: '◀',
+        ArrowRight: '▶',
+        ArrowUp: '▲',
+        ArrowDown: '▼',
+        Space: 'LEER',
+        ShiftLeft: 'L-SHF',
+        ShiftRight: 'R-SHF',
+        ControlLeft: 'L-STRG',
+        ControlRight: 'R-STRG'
+      };
+      if (map[code]) return map[code];
+      if (code.startsWith('Key')) return code.slice(3);
+      if (code.startsWith('Digit')) return code.slice(5);
+      if (code.startsWith('Numpad')) return 'N' + code.slice(6);
+      return code.slice(0, 5).toUpperCase();
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+    }
+
+    function getInkColor() {
+      return document.documentElement.getAttribute('data-theme') === 'dark' ? '#F2EFE9' : '#141413';
+    }
+
+    function getArenaBgColor() {
+      return document.documentElement.getAttribute('data-theme') === 'dark' ? '#1B1B19' : '#FAF8F3';
+    }
+
+    function pointHitsObstacle(px, py, radius) {
+      for (let i = 0; i < obstacles.length; i++) {
+        const ob = obstacles[i];
+        const closestX = Math.max(ob.x, Math.min(px, ob.x + ob.w));
+        const closestY = Math.max(ob.y, Math.min(py, ob.y + ob.h));
+        const dx = px - closestX;
+        const dy = py - closestY;
+        if (dx * dx + dy * dy < radius * radius) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function spawnBauhausExplosion(x, y, color, count = 16) {
+      const shapes = ['circle', 'square', 'triangle'];
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 170;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 10,
+          size: 4 + Math.random() * 5,
+          shape: shapes[i % shapes.length],
+          color: i % 3 === 0 ? getInkColor() : color,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8
+        });
+      }
+    }
+
+    // --- LOBBY RENDERING ---
+    function renderLobbyPlayers() {
+      const container = document.getElementById('playerSlotsList');
+      container.innerHTML = '';
+
+      const isGuest = netMode === 'guest';
+      document.getElementById('lobbyPlayerHint').textContent = isGuest
+        ? 'Du steuerst deinen eigenen Online-Slot (Name & Tasten frei wählbar).'
+        : 'Klicke auf einen Namen zum Ändern oder auf eine Taste zum Neubelegen.';
+
+      let activeCount = 0;
+      lobbySlots.forEach(slot => {
+        if (slot.type !== 'off') activeCount++;
+
+        const isMyGuestSlot = isGuest && slot.id === mySlotId;
+        const canEditName = (!isGuest && slot.type !== 'online') || isMyGuestSlot;
+
+        const row = document.createElement('div');
+        row.className = `player-slot-grid p-2 border-2 border-[var(--ink)] bg-[var(--btn-bg)] ${
+          slot.type === 'off' ? 'opacity-50' : ''
+        } ${isMyGuestSlot ? 'ring-2 ring-[#268049]' : ''}`;
+
+        // 1. Farbfeld
+        const colorSquare = document.createElement('div');
+        colorSquare.className = 'w-6 h-6 border-2 border-[var(--ink)] shrink-0';
+        colorSquare.style.backgroundColor = slot.color;
+
+        // 2. Editierbarer Spielername
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.maxLength = 12;
+        nameInput.value = slot.name;
+        nameInput.disabled = !canEditName;
+        nameInput.className = 'name-edit-input';
+        nameInput.title = canEditName ? 'Klicken zum Umbenennen' : '';
+        nameInput.addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          slot.name = val.length > 0 ? e.target.value : `P${slot.id + 1}`;
+          if (netMode === 'host') broadcastLobbyState();
+          if (isMyGuestSlot && guestConnection && guestConnection.open) {
+            guestConnection.send({ type: 'guest_name', name: slot.name });
+          }
+        });
+        nameInput.addEventListener('blur', (e) => {
+          if (!e.target.value.trim()) {
+            slot.name = `P${slot.id + 1}`;
+            e.target.value = slot.name;
+            if (netMode === 'host') broadcastLobbyState();
+          }
+        });
+
+        // 3. Fester Modus-Button (MENSCH / KI / AUS / ONLINE)
+        const modeBtn = document.createElement('button');
+        modeBtn.type = 'button';
+        const modeLabels = { human: 'MENSCH', bot: 'KI', off: 'AUS', online: isMyGuestSlot ? 'DU (ONLINE)' : 'ONLINE' };
+        modeBtn.className = `swiss-btn w-full py-1.5 font-mono-swiss text-[11px] font-extrabold uppercase ${
+          slot.type !== 'off' ? 'active' : ''
+        }`;
+        modeBtn.textContent = modeLabels[slot.type] || 'AUS';
+        modeBtn.disabled = isGuest || slot.type === 'online';
+        modeBtn.addEventListener('click', () => {
+          if (isGuest || slot.type === 'online') return;
+          const order = ['human', 'bot', 'off'];
+          slot.type = order[(order.indexOf(slot.type) + 1) % order.length];
+          listeningBinding = null;
+          renderLobbyPlayers();
+          if (netMode === 'host') broadcastLobbyState();
+        });
+
+        // 4. Feste Tastenbelegungs-Spalte
+        const keysCell = document.createElement('div');
+        keysCell.className = 'w-full flex items-center justify-end gap-1.5';
+
+        if ((!isGuest && slot.type === 'human') || isMyGuestSlot) {
+          const leftCode = isMyGuestSlot ? guestLocalLeftKey : slot.leftKey;
+          const rightCode = isMyGuestSlot ? guestLocalRightKey : slot.rightKey;
+
+          const isL = listeningBinding && listeningBinding.slotId === slot.id && listeningBinding.side === 'left';
+          const isR = listeningBinding && listeningBinding.slotId === slot.id && listeningBinding.side === 'right';
+
+          const btnL = document.createElement('button');
+          btnL.type = 'button';
+          btnL.className = `swiss-btn key-btn w-[60px] py-1.5 font-mono-swiss text-xs font-bold text-center ${isL ? 'listening' : ''}`;
+          btnL.textContent = isL ? '...' : formatKeyLabel(leftCode);
+          btnL.title = 'Taste LINKS ändern';
+          btnL.addEventListener('click', () => {
+            listeningBinding = { slotId: slot.id, side: 'left', isGuestSlot: isMyGuestSlot };
+            renderLobbyPlayers();
+          });
+
+          const btnR = document.createElement('button');
+          btnR.type = 'button';
+          btnR.className = `swiss-btn key-btn w-[60px] py-1.5 font-mono-swiss text-xs font-bold text-center ${isR ? 'listening' : ''}`;
+          btnR.textContent = isR ? '...' : formatKeyLabel(rightCode);
+          btnR.title = 'Taste RECHTS ändern';
+          btnR.addEventListener('click', () => {
+            listeningBinding = { slotId: slot.id, side: 'right', isGuestSlot: isMyGuestSlot };
+            renderLobbyPlayers();
+          });
+
+          keysCell.appendChild(btnL);
+          keysCell.appendChild(btnR);
+        } else if (slot.type === 'online') {
+          keysCell.innerHTML = `<span class="w-full text-center font-mono-swiss text-[11px] font-bold text-[#268049]">REMOTE</span>`;
+        } else if (slot.type === 'bot') {
+          keysCell.innerHTML = `<span class="w-full text-center font-mono-swiss text-xs font-bold opacity-60">BOT</span>`;
+        } else {
+          keysCell.innerHTML = `<span class="w-full text-center font-mono-swiss text-xs opacity-40">—</span>`;
+        }
+
+        row.appendChild(colorSquare);
+        row.appendChild(nameInput);
+        row.appendChild(modeBtn);
+        row.appendChild(keysCell);
+        container.appendChild(row);
+      });
+
+      document.getElementById('lobbyActiveCount').textContent = `${activeCount} AKTIV`;
+      document.getElementById('lobbyMinPlayersWarning').classList.toggle('hidden', activeCount >= 2);
+    }
+
+    function renderLobbyArenas() {
+      const grid = document.getElementById('arenaGrid');
+      grid.innerHTML = '';
+      const isGuest = netMode === 'guest';
+
+      ARENAS.forEach(arena => {
+        const isActive = config.arenaId === arena.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isGuest;
+        btn.className = `swiss-btn p-2.5 text-left flex flex-col justify-between gap-1 ${isActive ? 'active' : ''}`;
+        btn.innerHTML = `
+          <div class="font-mono-swiss text-xs font-extrabold uppercase">${arena.name}</div>
+          <div class="text-[11px] opacity-75 leading-tight">${arena.desc}</div>
+        `;
+        btn.addEventListener('click', () => {
+          if (isGuest) return;
+          config.arenaId = arena.id;
+          renderLobbyArenas();
+          if (netMode === 'host') broadcastLobbyState();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderLobbyPowerups() {
+      const grid = document.getElementById('powerupsLobbyGrid');
+      grid.innerHTML = '';
+      const isGuest = netMode === 'guest';
+
+      POWERUP_DEFS.forEach(pu => {
+        const enabled = config.enabledPowerups.has(pu.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isGuest;
+        btn.className = `pu-lobby-item p-2 flex items-center gap-2 text-left ${enabled ? 'enabled' : ''}`;
+        btn.innerHTML = `
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
+            ${pu.svg}
+          </svg>
+          <span class="font-mono-swiss text-[11px] font-bold truncate">${pu.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (isGuest) return;
+          if (config.enabledPowerups.has(pu.id)) {
+            config.enabledPowerups.delete(pu.id);
+          } else {
+            config.enabledPowerups.add(pu.id);
+          }
+          renderLobbyPowerups();
+          if (netMode === 'host') broadcastLobbyState();
+        });
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('puEnabledCount').textContent = config.enabledPowerups.size;
+    }
+
+    function syncSettingButtonsVisuals() {
+      const syncGroup = (groupId, activeVal) => {
+        const btns = document.getElementById(groupId).querySelectorAll('button');
+        btns.forEach(b => {
+          b.classList.toggle('active', b.dataset.val === String(activeVal));
+        });
+      };
+      syncGroup('scoreSettingGroup', config.targetScore);
+      syncGroup('speedSettingGroup', config.speed);
+      syncGroup('wallSettingGroup', config.walls);
+      syncGroup('itemFreqSettingGroup', config.itemFreq);
+    }
+
+    function bindSettingButtons(groupId, onSelect) {
+      const group = document.getElementById(groupId);
+      const buttons = group.querySelectorAll('button');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (netMode === 'guest') return;
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          onSelect(btn.dataset.val);
+          if (netMode === 'host') broadcastLobbyState();
+        });
+      });
+    }
+
+    // --- CANVAS GRÖSSE & HIDPI SKALIERUNG ---
+    function resizeArenaCanvas(preserveState = false) {
+      const frame = document.getElementById('arenaFrame');
+      if (!frame) return;
+      const rect = frame.getBoundingClientRect();
+      const availW = Math.max(320, Math.floor(rect.width));
+      const availH = Math.max(320, Math.floor(rect.height));
+
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      if (netMode === 'guest') {
+        // Gast behält exaktes logisches Koordinatensystem vom Host (ARENA_W x ARENA_H)
+        // und passt die CSS-Größe proportional in den Rahmen ein
+        const scale = Math.min(availW / ARENA_W, availH / ARENA_H);
+        canvas.style.width = `${Math.floor(ARENA_W * scale)}px`;
+        canvas.style.height = `${Math.floor(ARENA_H * scale)}px`;
+      } else {
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        if (!preserveState) {
+          ARENA_W = availW;
+          ARENA_H = availH;
+        }
+      }
+
+      canvas.width = Math.floor(ARENA_W * dpr);
+      canvas.height = Math.floor(ARENA_H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      trailCanvas.width = Math.floor(ARENA_W * dpr);
+      trailCanvas.height = Math.floor(ARENA_H * dpr);
+      trailCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (preserveState && allCapsules.length > 0) {
+        rebuildTrailCanvasFromCapsules();
+      }
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (gameState !== 'lobby') {
+        resizeArenaCanvas(true);
+        renderGame();
+      }
+    });
+    resizeObserver.observe(document.getElementById('arenaFrame'));
+
+    // --- MATCH & RUNDEN LOGIK ---
+    function startMatch() {
+      if (netMode === 'guest') return;
+
+      const activeSlots = lobbySlots.filter(s => s.type !== 'off');
+      if (activeSlots.length < 2) {
+        document.getElementById('lobbyMinPlayersWarning').classList.remove('hidden');
+        return;
+      }
+
+      roundNumber = 1;
+      players = activeSlots.map(slot => ({
+        id: slot.id,
+        name: slot.name.trim() || `P${slot.id + 1}`,
+        color: slot.color,
+        type: slot.type,
+        leftKey: slot.leftKey,
+        rightKey: slot.rightKey,
+        remoteSteer: 0,
+        score: 0,
+        alive: true,
+        x: 0,
+        y: 0,
+        angle: 0,
+        arcLen: 0,
+        graceTimer: 0,
+        gapTimer: 2.5,
+        inGap: false,
+        shield: false,
+        angle90Cooldown: 0,
+        effects: {}
+      }));
+
+      document.getElementById('lobbyView').classList.add('hidden');
+      const gv = document.getElementById('gameView');
+      gv.classList.remove('hidden');
+      gv.style.display = 'flex';
+
+      resizeArenaCanvas(false);
+
+      const arenaObj = ARENAS.find(a => a.id === config.arenaId);
+      const freqObj = ITEM_FREQ_PRESETS[config.itemFreq] || ITEM_FREQ_PRESETS.normal;
+      document.getElementById('hudArenaLabel').textContent = arenaObj ? arenaObj.name : 'KLASSIK';
+      document.getElementById('hudItemFreqLabel').textContent = `ITEMS: ${freqObj.label}`;
+      document.getElementById('hudTargetLabel').textContent = `ZIEL: ${config.targetScore}`;
+
+      setupRound();
+    }
+
+    function setupRound() {
+      resetSpatialGrid();
+      powerups = [];
+      particles = [];
+      crashMarks = [];
+      laserBeams = [];
+      deathOrder = [];
+      shrinkInset = 0;
+      roundElapsed = 0;
+      shakeTimer = 0;
+      globalPortalTimer = 0;
+      globalBlackoutTimer = 0;
+      globalMagnetTimer = 0;
+
+      const freqCfg = ITEM_FREQ_PRESETS[config.itemFreq] || ITEM_FREQ_PRESETS.normal;
+      powerupSpawnTimer = freqCfg.initialDelay;
+      previewTimer = PREVIEW_DURATION;
+      gameState = 'preview';
+
+      const arenaObj = ARENAS.find(a => a.id === config.arenaId) || ARENAS[0];
+      obstacles = arenaObj.buildObstacles(ARENA_W, ARENA_H);
+
+      document.getElementById('roundSummaryBox').classList.add('hidden');
+      document.getElementById('hudRoundLabel').textContent = `RUNDE ${roundNumber}`;
+      document.getElementById('hudStateLabel').textContent = 'START-VORSCHAU';
+
+      const padX = Math.min(130, ARENA_W * 0.18);
+      const padY = Math.min(130, ARENA_H * 0.18);
+      const cx = ARENA_W * 0.5;
+      const cy = ARENA_H * 0.5;
+      const rx = (ARENA_W * 0.5) - padX;
+      const ry = (ARENA_H * 0.5) - padY;
+      const baseTheta = Math.random() * Math.PI * 2;
+
+      players.forEach((p, idx) => {
+        let sx = cx;
+        let sy = cy;
+        for (let attempt = 0; attempt < 25; attempt++) {
+          const theta = baseTheta + (idx / players.length) * Math.PI * 2 + (attempt * 0.12);
+          const distFactor = 0.68 + Math.random() * 0.28;
+          const tx = cx + Math.cos(theta) * rx * distFactor;
+          const ty = cy + Math.sin(theta) * ry * distFactor;
+          if (!pointHitsObstacle(tx, ty, 38)) {
+            sx = tx;
+            sy = ty;
+            break;
+          }
+        }
+
+        p.x = sx;
+        p.y = sy;
+        p.angle = Math.atan2(cy - sy, cx - sx) + (Math.random() - 0.5) * 0.85;
+        p.alive = true;
+        p.arcLen = 0;
+        p.graceTimer = INITIAL_GRACE_TIME;
+        p.inGap = false;
+        p.gapTimer = 2.2 + Math.random() * 0.9;
+        p.shield = false;
+        p.angle90Cooldown = 0;
+        p.effects = {};
+      });
+
+      if (netMode === 'host') {
+        broadcastToGuests({
+          type: 'round_start',
+          arenaW: ARENA_W,
+          arenaH: ARENA_H,
+          roundNumber,
+          arenaId: config.arenaId,
+          targetScore: config.targetScore,
+          walls: config.walls,
+          itemFreq: config.itemFreq,
+          obstacles,
+          players: players.map(p => ({
+            id: p.id,
+            name: p.name,
+            color: p.color,
+            type: p.type,
+            score: p.score,
+            alive: p.alive,
+            x: p.x,
+            y: p.y,
+            angle: p.angle,
+            shield: p.shield,
+            effects: p.effects
+          }))
+        });
+      }
+
+      updateScoreboardHUD();
+      renderGame();
+    }
+
+    function returnToLobby() {
+      if (netMode === 'host') {
+        broadcastToGuests({ type: 'return_lobby' });
+      }
+      gameState = 'lobby';
+      const gv = document.getElementById('gameView');
+      gv.classList.add('hidden');
+      gv.style.display = '';
+      document.getElementById('lobbyView').classList.remove('hidden');
+      renderLobbyPlayers();
+    }
+
+    // --- POWER-UP SPAWNING & EFFEKTE ---
+    function spawnPowerup(forceExtra = false) {
+      const pool = POWERUP_DEFS.filter(p => config.enabledPowerups.has(p.id));
+      const freqCfg = ITEM_FREQ_PRESETS[config.itemFreq] || ITEM_FREQ_PRESETS.normal;
+      const maxAllowed = forceExtra ? freqCfg.maxItems + 6 : freqCfg.maxItems;
+      if (pool.length === 0 || powerups.length >= maxAllowed) return;
+
+      const def = pool[Math.floor(Math.random() * pool.length)];
+      const mode = def.modes[Math.floor(Math.random() * def.modes.length)];
+      const bgColor = mode === 'self' ? PU_COLOR_SELF : mode === 'enemy' ? PU_COLOR_ENEMY : PU_COLOR_GLOBAL;
+
+      const margin = shrinkInset + 48;
+      if (ARENA_W - margin * 2 < 80 || ARENA_H - margin * 2 < 80) return;
+
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const x = margin + Math.random() * (ARENA_W - margin * 2);
+        const y = margin + Math.random() * (ARENA_H - margin * 2);
+        if (!pointHitsObstacle(x, y, 26)) {
+          powerups.push({
+            def,
+            mode,
+            bgColor,
+            x,
+            y,
+            radius: 15
+          });
+          break;
+        }
+      }
+    }
+
+    function applyEffectToPlayer(targetPlayer, effId, duration) {
+      if (effId === 'SHIELD') {
+        targetPlayer.shield = true;
+        return;
+      }
+      if (effId === 'DASH') {
+        dashPlayerForward(targetPlayer, 55);
+        return;
+      }
+      if (effId === 'DRILL') {
+        fireTunnelDrill(targetPlayer);
+        return;
+      }
+      if (effId === 'BLOCK') {
+        placeBauhausBlockForPlayer(targetPlayer);
+        return;
+      }
+      targetPlayer.effects[effId] = duration;
+    }
+
+    function collectPowerup(collector, pu) {
+      const { def, mode } = pu;
+      spawnBauhausExplosion(pu.x, pu.y, pu.bgColor, 10);
+
+      if (def.id === 'ERASER') {
+        resetSpatialGrid();
+        broadcastFullTrailsReset();
+        return;
+      }
+      if (def.id === 'RAIN') {
+        for (let i = 0; i < 5; i++) spawnPowerup(true);
+        return;
+      }
+      if (def.id === 'PORTAL') {
+        globalPortalTimer = Math.max(globalPortalTimer, def.duration);
+        return;
+      }
+      if (def.id === 'BLACKOUT') {
+        globalBlackoutTimer = Math.max(globalBlackoutTimer, def.duration);
+        return;
+      }
+      if (def.id === 'MAGNET' && mode === 'global') {
+        globalMagnetTimer = Math.max(globalMagnetTimer, def.duration);
+        return;
+      }
+      if (def.id === 'BLOCK' && mode === 'global') {
+        for (let i = 0; i < 3; i++) {
+          const bx = shrinkInset + 70 + Math.random() * Math.max(60, ARENA_W - (shrinkInset + 70) * 2);
+          const by = shrinkInset + 70 + Math.random() * Math.max(60, ARENA_H - (shrinkInset + 70) * 2);
+          if (!pointHitsObstacle(bx, by, 45)) {
+            obstacles.push({ x: bx - 18, y: by - 18, w: 36, h: 36 });
+          }
+        }
+        return;
+      }
+      if (def.id === 'SWAP') {
+        const aliveList = players.filter(p => p.alive);
+        if (aliveList.length >= 2) {
+          if (mode === 'self') {
+            const others = aliveList.filter(p => p.id !== collector.id);
+            const other = others[Math.floor(Math.random() * others.length)];
+            swapPlayersPair(collector, other);
+          } else {
+            const snaps = aliveList.map(p => ({ x: p.x, y: p.y, angle: p.angle }));
+            for (let i = 0; i < aliveList.length; i++) {
+              const nextSnap = snaps[(i + 1) % aliveList.length];
+              aliveList[i].x = nextSnap.x;
+              aliveList[i].y = nextSnap.y;
+              aliveList[i].angle = nextSnap.angle;
+              aliveList[i].graceTimer = Math.max(aliveList[i].graceTimer, 0.6);
+              applyEffectToPlayer(aliveList[i], 'GHOST', 0.6);
+            }
+          }
+        }
+        return;
+      }
+
+      if (mode === 'self') {
+        applyEffectToPlayer(collector, def.id, def.duration);
+      } else if (mode === 'enemy') {
+        players.forEach(p => {
+          if (p.alive && p.id !== collector.id) {
+            applyEffectToPlayer(p, def.id, def.duration);
+          }
+        });
+      } else {
+        players.forEach(p => {
+          if (p.alive) {
+            applyEffectToPlayer(p, def.id, def.duration);
+          }
+        });
+      }
+    }
+
+    function dashPlayerForward(p, dist) {
+      let targetX = p.x + Math.cos(p.angle) * dist;
+      let targetY = p.y + Math.sin(p.angle) * dist;
+      const canWrap = config.walls === 'wrap' || globalPortalTimer > 0;
+      const minX = shrinkInset + 6;
+      const maxX = ARENA_W - shrinkInset - 6;
+      const minY = shrinkInset + 6;
+      const maxY = ARENA_H - shrinkInset - 6;
+
+      if (canWrap) {
+        const spanX = Math.max(40, maxX - minX);
+        const spanY = Math.max(40, maxY - minY);
+        targetX = minX + (((targetX - minX) % spanX) + spanX) % spanX;
+        targetY = minY + (((targetY - minY) % spanY) + spanY) % spanY;
+      } else {
+        targetX = Math.max(minX + 4, Math.min(maxX - 4, targetX));
+        targetY = Math.max(minY + 4, Math.min(maxY - 4, targetY));
+      }
+      p.x = targetX;
+      p.y = targetY;
+      p.graceTimer = Math.max(p.graceTimer, 0.25);
+    }
+
+    function swapPlayersPair(p1, p2) {
+      const tx = p1.x;
+      const ty = p1.y;
+      const ta = p1.angle;
+      p1.x = p2.x;
+      p1.y = p2.y;
+      p1.angle = p2.angle;
+      p2.x = tx;
+      p2.y = ty;
+      p2.angle = ta;
+      p1.graceTimer = Math.max(p1.graceTimer, 0.6);
+      p2.graceTimer = Math.max(p2.graceTimer, 0.6);
+      applyEffectToPlayer(p1, 'GHOST', 0.6);
+      applyEffectToPlayer(p2, 'GHOST', 0.6);
+    }
+
+    function fireTunnelDrill(p) {
+      const beamLen = 280;
+      const x1 = p.x + Math.cos(p.angle) * 10;
+      const y1 = p.y + Math.sin(p.angle) * 10;
+      const x2 = p.x + Math.cos(p.angle) * beamLen;
+      const y2 = p.y + Math.sin(p.angle) * beamLen;
+      eraseCapsulesAlongBeam(x1, y1, x2, y2, 11);
+      laserBeams.push({ x1, y1, x2, y2, color: p.color, life: 0.28, maxLife: 0.28 });
+    }
+
+    function placeBauhausBlockForPlayer(p) {
+      const bx = p.x - Math.cos(p.angle) * 42;
+      const by = p.y - Math.sin(p.angle) * 42;
+      const size = 28;
+      if (
+        bx - size / 2 > shrinkInset + 8 &&
+        bx + size / 2 < ARENA_W - shrinkInset - 8 &&
+        by - size / 2 > shrinkInset + 8 &&
+        by + size / 2 < ARENA_H - shrinkInset - 8
+      ) {
+        obstacles.push({ x: bx - size / 2, y: by - size / 2, w: size, h: size });
+      }
+    }
+
+    // --- KI-BOT RAYCASTING ---
+    function computeBotSteering(bot) {
+      const lookAhead = 145;
+      const sensorAngles = [-0.95, -0.52, -0.22, 0, 0.22, 0.52, 0.95];
+      const isGhost = (bot.effects.GHOST || 0) > 0;
+      const canWrap = config.walls === 'wrap' || globalPortalTimer > 0;
+      const minX = shrinkInset + 4;
+      const maxX = ARENA_W - shrinkInset - 4;
+      const minY = shrinkInset + 4;
+      const maxY = ARENA_H - shrinkInset - 4;
+
+      function measureRay(offset) {
+        const a = bot.angle + offset;
+        const dx = Math.cos(a);
+        const dy = Math.sin(a);
+        for (let d = 10; d <= lookAhead; d += 5) {
+          let rx = bot.x + dx * d;
+          let ry = bot.y + dy * d;
+          if (rx < minX || rx > maxX || ry < minY || ry > maxY) {
+            if (canWrap) {
+              const spanX = Math.max(40, maxX - minX);
+              const spanY = Math.max(40, maxY - minY);
+              rx = minX + (((rx - minX) % spanX) + spanX) % spanX;
+              ry = minY + (((ry - minY) % spanY) + spanY) % spanY;
+            } else {
+              return d;
+            }
+          }
+          if (pointHitsObstacle(rx, ry, 5)) return d;
+          if (!isGhost && isPointOccupiedForAI(rx, ry, 4)) return d;
+        }
+        return lookAhead;
+      }
+
+      const dists = sensorAngles.map(measureRay);
+      const frontDist = dists[3];
+      const leftOpen = dists[0] * 0.7 + dists[1] * 1.1 + dists[2] * 1.3;
+      const rightOpen = dists[6] * 0.7 + dists[5] * 1.1 + dists[4] * 1.3;
+
+      let steer = 0;
+      if (frontDist < 90 || Math.min(dists[2], dists[4]) < 62) {
+        steer = leftOpen > rightOpen ? -1 : 1;
+      } else {
+        let bestPu = null;
+        let bestDist = 165;
+        for (let i = 0; i < powerups.length; i++) {
+          const pu = powerups[i];
+          const d = Math.hypot(pu.x - bot.x, pu.y - bot.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestPu = pu;
+          }
+        }
+        if (bestPu) {
+          const targetAngle = Math.atan2(bestPu.y - bot.y, bestPu.x - bot.x);
+          let diff = targetAngle - bot.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) > 0.12) {
+            steer = diff > 0 ? 1 : -1;
+          }
+        } else if (Math.abs(leftOpen - rightOpen) > 35) {
+          steer = leftOpen > rightOpen ? -1 : 1;
+        }
+      }
+
+      if ((bot.effects.CONFUSE || 0) > 0) steer = -steer;
+      return steer;
+    }
+
+    // --- UPDATE LOOP MIT 1.0PX SYNCHRONEM MICRO-STEPPING ---
+    function updateGame(dt) {
+      // Partikel & Laserstrahlen aktualisieren (auf Host, Lokal & Gast)
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vx *= 0.92;
+        pt.vy *= 0.92;
+        pt.rot += pt.vRot * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = laserBeams.length - 1; i >= 0; i--) {
+        laserBeams[i].life -= dt;
+        if (laserBeams[i].life <= 0) laserBeams.splice(i, 1);
+      }
+
+      if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+
+      // Als Online-Gast nur eigene Tasten-Inputs an den Host senden
+      if (netMode === 'guest') {
+        let steer = 0;
+        if (keysDown.has(guestLocalLeftKey)) steer -= 1;
+        if (keysDown.has(guestLocalRightKey)) steer += 1;
+        if (steer !== lastSentGuestSteer && guestConnection && guestConnection.open) {
+          lastSentGuestSteer = steer;
+          guestConnection.send({ type: 'guest_steer', steer });
+        }
+        return;
+      }
+
+      if (gameState === 'preview') {
+        previewTimer -= dt;
+        if (previewTimer <= 0) {
+          gameState = 'playing';
+          document.getElementById('hudStateLabel').textContent = 'LÄUFT';
+        }
+        if (netMode === 'host') broadcastHostTick(dt);
+        return;
+      }
+
+      if (gameState !== 'playing') return;
+
+      roundElapsed += dt;
+
+      if (globalPortalTimer > 0) globalPortalTimer = Math.max(0, globalPortalTimer - dt);
+      if (globalBlackoutTimer > 0) globalBlackoutTimer = Math.max(0, globalBlackoutTimer - dt);
+      if (globalMagnetTimer > 0) globalMagnetTimer = Math.max(0, globalMagnetTimer - dt);
+
+      if (config.arenaId === 'compression') {
+        const maxInset = Math.min(ARENA_W, ARENA_H) * 0.28;
+        shrinkInset = Math.min(maxInset, shrinkInset + 6.5 * dt);
+      }
+
+      if (config.enabledPowerups.size > 0) {
+        powerupSpawnTimer -= dt;
+        if (powerupSpawnTimer <= 0) {
+          spawnPowerup();
+          const freqCfg = ITEM_FREQ_PRESETS[config.itemFreq] || ITEM_FREQ_PRESETS.normal;
+          powerupSpawnTimer = freqCfg.interval * (0.85 + Math.random() * 0.3);
+        }
+      }
+
+      if (globalMagnetTimer > 0) {
+        const cx = ARENA_W * 0.5;
+        const cy = ARENA_H * 0.5;
+        powerups.forEach(pu => {
+          const a = Math.atan2(cy - pu.y, cx - pu.x);
+          pu.x += Math.cos(a) * 55 * dt;
+          pu.y += Math.sin(a) * 55 * dt;
+        });
+      }
+
+      const baseSpeed = SPEED_VALUES[config.speed];
+
+      const stepPlans = players.map(p => {
+        if (!p.alive) return null;
+
+        for (const effKey of Object.keys(p.effects)) {
+          p.effects[effKey] -= dt;
+          if (p.effects[effKey] <= 0) {
+            delete p.effects[effKey];
+          }
+        }
+        if (p.graceTimer > 0) p.graceTimer = Math.max(0, p.graceTimer - dt);
+        if (p.angle90Cooldown > 0) p.angle90Cooldown = Math.max(0, p.angle90Cooldown - dt);
+
+        if ((p.effects.MAGNET || 0) > 0) {
+          powerups.forEach(pu => {
+            const a = Math.atan2(p.y - pu.y, p.x - pu.x);
+            pu.x += Math.cos(a) * 65 * dt;
+            pu.y += Math.sin(a) * 65 * dt;
+          });
+        }
+
+        let steer = 0;
+        if (p.type === 'human') {
+          if (keysDown.has(p.leftKey)) steer -= 1;
+          if (keysDown.has(p.rightKey)) steer += 1;
+          if ((p.effects.CONFUSE || 0) > 0) steer = -steer;
+        } else if (p.type === 'online') {
+          steer = p.remoteSteer || 0;
+          if ((p.effects.CONFUSE || 0) > 0) steer = -steer;
+        } else if (p.type === 'bot') {
+          steer = computeBotSteering(p);
+        }
+
+        if ((p.effects.ANGLE90 || 0) > 0) {
+          if (steer !== 0 && p.angle90Cooldown <= 0) {
+            p.angle += steer * (Math.PI / 2);
+            p.angle90Cooldown = 0.18;
+          }
+        } else {
+          const turnMult = (p.effects.AGILE || 0) > 0 ? 1.85 : 1.0;
+          p.angle += steer * TURN_RATE * turnMult * dt;
+        }
+
+        let speed = baseSpeed;
+        if ((p.effects.SPEED || 0) > 0) speed *= 1.45;
+        if ((p.effects.SLOW || 0) > 0) speed *= 0.64;
+
+        let lineR = BASE_RADIUS;
+        if ((p.effects.THICK || 0) > 0) lineR = BASE_RADIUS * 2.1;
+        if ((p.effects.THIN || 0) > 0) lineR = BASE_RADIUS * 0.62;
+
+        p.gapTimer -= dt;
+        if (p.gapTimer <= 0) {
+          p.inGap = !p.inGap;
+          if (p.inGap) {
+            p.gapTimer = 14 / Math.max(80, speed);
+          } else {
+            p.gapTimer = 2.3 + Math.random() * 0.9;
+          }
+        }
+
+        return {
+          player: p,
+          totalDist: speed * dt,
+          remainingDist: speed * dt,
+          lineR
+        };
+      });
+
+      let maxSteps = 0;
+      stepPlans.forEach(plan => {
+        if (plan) maxSteps = Math.max(maxSteps, Math.ceil(plan.totalDist));
+      });
+
+      for (let step = 0; step < maxSteps; step++) {
+        for (let i = 0; i < stepPlans.length; i++) {
+          const plan = stepPlans[i];
+          if (!plan || !plan.player.alive || plan.remainingDist <= 0) continue;
+
+          const p = plan.player;
+          const stepLen = Math.min(1.0, plan.remainingDist);
+          plan.remainingDist -= stepLen;
+
+          const prevX = p.x;
+          const prevY = p.y;
+          let nextX = prevX + Math.cos(p.angle) * stepLen;
+          let nextY = prevY + Math.sin(p.angle) * stepLen;
+
+          const canWrap = config.walls === 'wrap' || globalPortalTimer > 0;
+          const minX = shrinkInset + plan.lineR;
+          const maxX = ARENA_W - shrinkInset - plan.lineR;
+          const minY = shrinkInset + plan.lineR;
+          const maxY = ARENA_H - shrinkInset - plan.lineR;
+          let wrapped = false;
+
+          if (nextX < minX || nextX > maxX || nextY < minY || nextY > maxY) {
+            if (canWrap) {
+              const spanX = Math.max(40, maxX - minX);
+              const spanY = Math.max(40, maxY - minY);
+              nextX = minX + (((nextX - minX) % spanX) + spanX) % spanX;
+              nextY = minY + (((nextY - minY) % spanY) + spanY) % spanY;
+              wrapped = true;
+            } else {
+              killPlayer(p);
+              continue;
+            }
+          }
+
+          const isGhost = (p.effects.GHOST || 0) > 0 || p.graceTimer > 0;
+          const hasScissors = (p.effects.SCISSORS || 0) > 0;
+          const safeRadius = plan.lineR * 0.90;
+
+          if (pointHitsObstacle(nextX, nextY, safeRadius)) {
+            if (p.shield) {
+              p.shield = false;
+              p.graceTimer = 0.45;
+            } else if (!isGhost) {
+              killPlayer(p);
+              continue;
+            }
+          }
+
+          if (!isGhost) {
+            const hitCap = checkTrailCollisionForPlayer(p, nextX, nextY, safeRadius);
+            if (hitCap) {
+              if (hasScissors && hitCap.playerId !== p.id) {
+                eraseCapsulesInRadius(nextX, nextY, 16);
+              } else if (p.shield) {
+                p.shield = false;
+                p.graceTimer = 0.45;
+              } else {
+                killPlayer(p);
+                continue;
+              }
+            }
+          }
+
+          p.x = nextX;
+          p.y = nextY;
+          p.arcLen += stepLen;
+
+          if (!p.inGap && !isGhost && !wrapped) {
+            addCapsule(prevX, prevY, nextX, nextY, plan.lineR, p.id, p.color, p.arcLen);
+
+            if ((p.effects.CLONE || 0) > 0) {
+              const perpX = -Math.sin(p.angle) * 11;
+              const perpY = Math.cos(p.angle) * 11;
+              const cx1 = prevX + perpX;
+              const cy1 = prevY + perpY;
+              const cx2 = nextX + perpX;
+              const cy2 = nextY + perpY;
+              if (cx2 > minX && cx2 < maxX && cy2 > minY && cy2 < maxY) {
+                addCapsule(cx1, cy1, cx2, cy2, plan.lineR * 0.85, p.id, p.color, p.arcLen);
+              }
+            }
+          }
+
+          for (let k = powerups.length - 1; k >= 0; k--) {
+            const pu = powerups[k];
+            if (Math.hypot(p.x - pu.x, p.y - pu.y) <= pu.radius + plan.lineR + 3) {
+              powerups.splice(k, 1);
+              collectPowerup(p, pu);
+            }
+          }
+        }
+      }
+
+      updateScoreboardHUD();
+
+      if (netMode === 'host') {
+        broadcastHostTick(dt);
+      }
+    }
+
+    function broadcastHostTick(dt) {
+      netSyncAccumulator += dt;
+      if (netSyncAccumulator < 0.032) return; // ~30Hz State-Sync
+      netSyncAccumulator = 0;
+
+      const segs = pendingNewSegments;
+      pendingNewSegments = [];
+
+      broadcastToGuests({
+        type: 'tick',
+        gameState,
+        previewTimer,
+        shrinkInset,
+        globalPortalTimer,
+        globalBlackoutTimer,
+        obstacles,
+        newSegments: segs,
+        powerups: powerups.map(pu => ({
+          defId: pu.def.id,
+          bgColor: pu.bgColor,
+          x: pu.x,
+          y: pu.y,
+          radius: pu.radius
+        })),
+        players: players.map(p => ({
+          id: p.id,
+          x: p.x,
+          y: p.y,
+          angle: p.angle,
+          alive: p.alive,
+          score: p.score,
+          shield: p.shield,
+          effects: p.effects
+        }))
+      });
+    }
+
+    function killPlayer(victim) {
+      if (!victim.alive) return;
+      victim.alive = false;
+      deathOrder.push(victim.id);
+      shakeTimer = 0.16;
+
+      crashMarks.push({ x: victim.x, y: victim.y, color: victim.color });
+      spawnBauhausExplosion(victim.x, victim.y, victim.color, 18);
+
+      const alivePlayers = [];
+      players.forEach(p => {
+        if (p.alive) {
+          p.score += 1;
+          alivePlayers.push(p);
+        }
+      });
+
+      updateScoreboardHUD();
+
+      if (alivePlayers.length <= 1) {
+        if (alivePlayers.length === 1) {
+          deathOrder.push(alivePlayers[0].id);
+        }
+        finishRound();
+      }
+    }
+
+    function finishRound() {
+      const roundGains = new Map();
+      deathOrder.forEach((pid, idx) => {
+        roundGains.set(pid, idx);
+      });
+
+      const sortedByTotal = [...players].sort((a, b) => b.score - a.score);
+      const leader = sortedByTotal[0];
+      const matchWon = leader && leader.score >= config.targetScore;
+
+      gameState = matchWon ? 'match_over' : 'round_over';
+      document.getElementById('hudStateLabel').textContent = matchWon ? 'MATCH BEENDET' : 'RUNDE VORBEI';
+
+      const summaryBox = document.getElementById('roundSummaryBox');
+      const summaryTitle = document.getElementById('roundSummaryTitle');
+      const summaryList = document.getElementById('roundSummaryList');
+      const btnNext = document.getElementById('btnNextRound');
+      const btnLobby = document.getElementById('btnSummaryLobby');
+
+      summaryBox.classList.remove('hidden');
+      summaryList.innerHTML = '';
+
+      const roundRanking = [...players].sort((a, b) => (roundGains.get(b.id) || 0) - (roundGains.get(a.id) || 0));
+
+      roundRanking.forEach((p, rankIdx) => {
+        const gain = roundGains.get(p.id) || 0;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-2.5 py-1.5 border border-[var(--ink)] bg-[var(--btn-bg)] text-xs';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono-swiss font-bold opacity-60">${rankIdx + 1}.</span>
+            <span class="w-3 h-3 border border-[var(--ink)] shrink-0" style="background:${p.color};"></span>
+            <span class="font-bold truncate">${p.name}</span>
+          </div>
+          <span class="font-mono-swiss font-extrabold ${gain > 0 ? 'text-[#268049]' : 'opacity-50'}">+${gain} PKT</span>
+        `;
+        summaryList.appendChild(row);
+      });
+
+      const titleText = matchWon
+        ? `SIEGER: ${leader.name} (${leader.score} PKT)`
+        : `RUNDE ${roundNumber} — AUSWERTUNG`;
+
+      summaryTitle.textContent = titleText;
+      btnNext.disabled = false;
+      if (matchWon) {
+        btnNext.textContent = 'NOCHMAL SPIELEN';
+        btnLobby.classList.remove('hidden');
+      } else {
+        btnNext.textContent = 'NÄCHSTE RUNDE [LEERTASTE]';
+        btnLobby.classList.add('hidden');
+      }
+
+      if (netMode === 'host') {
+        broadcastHostTick(1);
+        broadcastToGuests({
+          type: 'round_over',
+          matchWon,
+          title: titleText,
+          ranking: roundRanking.map(p => ({
+            name: p.name,
+            color: p.color,
+            gain: roundGains.get(p.id) || 0
+          }))
+        });
+      }
+    }
+
+    // --- RENDERING ---
+    function renderGame() {
+      const ink = getInkColor();
+      const arenaBg = getArenaBgColor();
+
+      ctx.save();
+
+      if (shakeTimer > 0) {
+        const mag = (shakeTimer / 0.16) * 5;
+        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+      }
+
+      // 1. Arena-Hintergrund
+      ctx.fillStyle = arenaBg;
+      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+
+      // Dezentes Bauhaus-Raster in der Arena
+      ctx.strokeStyle = document.documentElement.getAttribute('data-theme') === 'dark'
+        ? 'rgba(242,239,233,0.04)'
+        : 'rgba(20,20,19,0.045)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 40; x < ARENA_W; x += 40) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, ARENA_H);
+      }
+      for (let y = 40; y < ARENA_H; y += 40) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(ARENA_W, y);
+      }
+      ctx.stroke();
+
+      // 2. Gezeichnete Spuren (außer bei Blackout)
+      if (globalBlackoutTimer <= 0) {
+        ctx.drawImage(trailCanvas, 0, 0, ARENA_W, ARENA_H);
+      }
+
+      // 3. Hindernis-Blöcke
+      obstacles.forEach(ob => {
+        ctx.fillStyle = ink;
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+      });
+
+      // 4. Laserstrahlen (Tunnelbohrer)
+      laserBeams.forEach(b => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 5. Power-Ups auf der Map (Grün / Rot / Blau)
+      powerups.forEach(pu => {
+        ctx.save();
+        ctx.translate(pu.x, pu.y);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, pu.radius, 0, Math.PI * 2);
+        ctx.fillStyle = pu.bgColor;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = ink;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        drawPowerupCanvasIcon(ctx, pu.def.id);
+
+        ctx.restore();
+      });
+
+      // 6. Crash-Markierungen (×)
+      crashMarks.forEach(cm => {
+        ctx.save();
+        ctx.translate(cm.x, cm.y);
+        ctx.strokeStyle = cm.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-6, -6);
+        ctx.lineTo(6, 6);
+        ctx.moveTo(6, -6);
+        ctx.lineTo(-6, 6);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 7. Spieler-Köpfe & Rundenstart-Vorschau
+      players.forEach(p => {
+        if (!p.alive) return;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        if (p.shield || (p.effects.GHOST || 0) > 0) {
+          ctx.beginPath();
+          ctx.arc(0, 0, BASE_RADIUS + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = p.shield ? PU_COLOR_SELF : PU_COLOR_GLOBAL;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        if (gameState === 'preview') {
+          ctx.save();
+          ctx.rotate(p.angle);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(6, 0);
+          ctx.lineTo(34, 0);
+          ctx.stroke();
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(40, 0);
+          ctx.lineTo(30, -5);
+          ctx.lineTo(30, 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          ctx.font = '700 15px "Space Grotesk", sans-serif';
+          const textW = ctx.measureText(p.name).width;
+          const labelY = p.y < 42 ? 26 : -16;
+          ctx.fillStyle = arenaBg;
+          ctx.fillRect(-textW / 2 - 5, labelY - 13, textW + 10, 18);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-textW / 2 - 5, labelY - 13, textW + 10, 18);
+
+          ctx.fillStyle = p.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.name, 0, labelY - 4);
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, 0, BASE_RADIUS + 1.6, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = ink;
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      // 8. Fliegende Bauhaus-Crash-Formen
+      particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        const s = pt.size;
+        if (pt.shape === 'square') {
+          ctx.fillRect(-s / 2, -s / 2, s, s);
+        } else if (pt.shape === 'triangle') {
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.7);
+          ctx.lineTo(s * 0.65, s * 0.55);
+          ctx.lineTo(-s * 0.65, s * 0.55);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // 9. Schrumpfender Rahmen (Kompression) oder Portal-Wand-Markierung
+      if (shrinkInset > 0) {
+        ctx.strokeStyle = '#D93829';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(shrinkInset, shrinkInset, ARENA_W - shrinkInset * 2, ARENA_H - shrinkInset * 2);
+      } else if (config.walls === 'wrap' || globalPortalTimer > 0) {
+        ctx.strokeStyle = PU_COLOR_GLOBAL;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 8]);
+        ctx.strokeRect(2, 2, ARENA_W - 4, ARENA_H - 4);
+        ctx.setLineDash([]);
+      }
+
+      // 10. Dezenter Countdown-Balken oben in der Mitte während Vorschau
+      if (gameState === 'preview') {
+        const pct = Math.max(0, previewTimer / PREVIEW_DURATION);
+        const barW = 180;
+        ctx.fillStyle = arenaBg;
+        ctx.fillRect(ARENA_W / 2 - barW / 2, 14, barW, 8);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(ARENA_W / 2 - barW / 2, 14, barW, 8);
+        ctx.fillStyle = ink;
+        ctx.fillRect(ARENA_W / 2 - barW / 2, 14, barW * pct, 8);
+      }
+
+      ctx.restore();
+    }
+
+    function drawPowerupCanvasIcon(c, id) {
+      c.beginPath();
+      switch (id) {
+        case 'SPEED':
+          c.moveTo(1, -7); c.lineTo(-5, 1); c.lineTo(0, 1); c.lineTo(-1, 7); c.lineTo(5, -1); c.lineTo(0, -1); c.closePath(); c.stroke(); break;
+        case 'SLOW':
+          c.arc(0, 0, 5, 0, Math.PI * 2); c.moveTo(-6, 6); c.lineTo(6, 6); c.stroke(); break;
+        case 'THICK':
+          c.fillRect(-5, -3.5, 10, 7); break;
+        case 'THIN':
+          c.moveTo(-6, 0); c.lineTo(6, 0); c.stroke(); break;
+        case 'GHOST':
+          c.arc(0, -1, 5, Math.PI, 0); c.lineTo(5, 6); c.lineTo(2, 4); c.lineTo(0, 6); c.lineTo(-2, 4); c.lineTo(-5, 6); c.closePath(); c.stroke(); break;
+        case 'CONFUSE':
+          c.moveTo(-5, -5); c.lineTo(5, 5); c.moveTo(5, -5); c.lineTo(-5, 5); c.stroke(); break;
+        case 'ANGLE90':
+          c.moveTo(-5, 5); c.lineTo(-5, -5); c.lineTo(5, -5); c.stroke(); break;
+        case 'SCISSORS':
+          c.moveTo(-5, -5); c.lineTo(5, 5); c.moveTo(-5, 5); c.lineTo(5, -5); c.stroke(); break;
+        case 'SHIELD':
+          c.moveTo(0, -6); c.lineTo(5, -3); c.lineTo(5, 2); c.lineTo(0, 6); c.lineTo(-5, 2); c.lineTo(-5, -3); c.closePath(); c.stroke(); break;
+        case 'ERASER':
+          c.strokeRect(-5, -4, 10, 8); break;
+        case 'PORTAL':
+          c.setLineDash([2, 2]); c.strokeRect(-5, -5, 10, 10); c.setLineDash([]); break;
+        case 'DRILL':
+          c.moveTo(-6, 0); c.lineTo(3, 0); c.moveTo(6, 0); c.lineTo(1, -4); c.lineTo(1, 4); c.closePath(); c.stroke(); break;
+        case 'BLOCK':
+          c.fillRect(-5, -5, 10, 10); break;
+        case 'AGILE':
+          c.arc(0, 2, 5, Math.PI, 0); c.stroke(); break;
+        case 'DASH':
+          c.moveTo(-5, -4); c.lineTo(0, 0); c.lineTo(-5, 4); c.moveTo(1, -4); c.lineTo(6, 0); c.lineTo(1, 4); c.stroke(); break;
+        case 'SWAP':
+          c.moveTo(-6, -3); c.lineTo(6, -3); c.moveTo(6, 3); c.lineTo(-6, 3); c.stroke(); break;
+        case 'BLACKOUT':
+          c.arc(0, 0, 5, 0, Math.PI * 2); c.moveTo(-5, -5); c.lineTo(5, 5); c.stroke(); break;
+        case 'MAGNET':
+          c.arc(0, 0, 5, 0, Math.PI); c.moveTo(-5, -5); c.lineTo(-5, 0); c.moveTo(5, -5); c.lineTo(5, 0); c.stroke(); break;
+        case 'CLONE':
+          c.moveTo(-6, -3); c.lineTo(6, -3); c.moveTo(-6, 3); c.lineTo(6, 3); c.stroke(); break;
+        case 'RAIN':
+          c.fillRect(-5, -5, 3, 3); c.fillRect(2, -5, 3, 3); c.fillRect(-1.5, -1.5, 3, 3); c.fillRect(-5, 2, 3, 3); c.fillRect(2, 2, 3, 3); break;
+        default:
+          c.arc(0, 0, 4, 0, Math.PI * 2); c.stroke();
+      }
+    }
+
+    // --- SCOREBOARD HUD ---
+    function updateScoreboardHUD() {
+      const list = document.getElementById('scoreboardList');
+      const sorted = [...players].sort((a, b) => b.score - a.score);
+      const aliveCount = players.filter(p => p.alive).length;
+
+      document.getElementById('hudAliveLabel').textContent = `${aliveCount} / ${players.length} AKTIV`;
+      list.innerHTML = '';
+
+      sorted.forEach(p => {
+        const card = document.createElement('div');
+        card.className = `p-2.5 border-2 border-[var(--ink)] bg-[var(--card-bg)] ${
+          !p.alive ? 'opacity-55' : ''
+        }`;
+
+        const bars = [];
+        if (p.shield) {
+          bars.push({ label: 'SCHILD', pct: 100, color: PU_COLOR_SELF });
+        }
+        for (const [effId, timeLeft] of Object.entries(p.effects || {})) {
+          if (timeLeft <= 0) continue;
+          const def = POWERUP_DEFS.find(d => d.id === effId);
+          const maxD = def && def.duration > 0 ? def.duration : 5;
+          const pct = Math.min(100, Math.round((timeLeft / maxD) * 100));
+          const barColor = effId === 'CONFUSE' || effId === 'SLOW' ? PU_COLOR_ENEMY : PU_COLOR_SELF;
+          bars.push({ label: def ? def.name : effId, pct, color: barColor });
+        }
+
+        const barsHtml = bars.length > 0
+          ? `<div class="mt-2 space-y-1">${bars.map(b => `
+              <div class="w-full h-1.5 bg-[var(--ink)]/15">
+                <div class="h-full" style="width:${b.pct}%; background:${b.color};"></div>
+              </div>
+            `).join('')}</div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-4 h-4 border border-[var(--ink)] shrink-0" style="background:${p.color};"></span>
+              <span class="font-bold text-sm truncate">${p.name}</span>
+              ${!p.alive ? '<span class="font-mono-swiss text-xs font-extrabold text-[#D93829]">×</span>' : ''}
+            </div>
+            <span class="font-mono-swiss text-xl font-extrabold leading-none" style="color:${p.color};">${p.score}</span>
+          </div>
+          ${barsHtml}
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    // --- MAIN GAME LOOP ---
+    let lastTimestamp = 0;
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      if (gameState !== 'lobby') {
+        updateGame(dt);
+        renderGame();
+      }
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    // --- CLIPBOARD HELPER ---
+    function copyTextToClipboard(text, btnEl, successLabel) {
+      const origText = btnEl.textContent;
+      const done = () => {
+        btnEl.textContent = successLabel;
+        setTimeout(() => { btnEl.textContent = origText; }, 1800);
+      };
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        done();
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // --- EVENT LISTENERS ---
+    window.addEventListener('keydown', (e) => {
+      if (gameState === 'lobby' && listeningBinding) {
+        e.preventDefault();
+        if (e.code !== 'Escape') {
+          if (listeningBinding.isGuestSlot) {
+            if (listeningBinding.side === 'left') guestLocalLeftKey = e.code;
+            else guestLocalRightKey = e.code;
+          } else {
+            const slot = lobbySlots.find(s => s.id === listeningBinding.slotId);
+            if (slot) {
+              if (listeningBinding.side === 'left') slot.leftKey = e.code;
+              else slot.rightKey = e.code;
+              if (netMode === 'host') broadcastLobbyState();
+            }
+          }
+        }
+        listeningBinding = null;
+        renderLobbyPlayers();
+        return;
+      }
+
+      if (gameState !== 'lobby' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      keysDown.add(e.code);
+
+      if (e.code === 'Space' && netMode !== 'guest') {
+        if (gameState === 'round_over') {
+          roundNumber++;
+          setupRound();
+        } else if (gameState === 'match_over') {
+          startMatch();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keysDown.delete(e.code);
+    });
+
+    // Netzwerk-Modus Buttons
+    document.getElementById('btnModeLocal').addEventListener('click', () => {
+      destroyPeerSession();
+      setNetModeUI('local');
+      try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
+      renderLobbyPlayers();
+      renderLobbyArenas();
+      renderLobbyPowerups();
+    });
+
+    document.getElementById('btnModeHost').addEventListener('click', () => {
+      startHostingRoom();
+    });
+
+    document.getElementById('btnModeJoinToggle').addEventListener('click', () => {
+      destroyPeerSession();
+      setNetModeUI('guest');
+      renderLobbyPlayers();
+      renderLobbyArenas();
+      renderLobbyPowerups();
+    });
+
+    document.getElementById('btnConnectToHost').addEventListener('click', () => {
+      connectAsGuest(document.getElementById('joinCodeInput').value);
+    });
+
+    document.getElementById('joinCodeInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        connectAsGuest(e.target.value);
+      }
+    });
+
+    document.getElementById('btnCopyRoomLink').addEventListener('click', (e) => {
+      if (!roomCode) return;
+      const baseUrl = window.location.href.split('#')[0];
+      copyTextToClipboard(`${baseUrl}#${roomCode}`, e.currentTarget, 'LINK KOPIERT ✓');
+    });
+
+    document.getElementById('btnCopyRoomCode').addEventListener('click', (e) => {
+      if (!roomCode) return;
+      copyTextToClipboard(roomCode, e.currentTarget, 'CODE KOPIERT ✓');
+    });
+
+    // Theme & Spiel-Buttons
+    document.getElementById('btnLobbyTheme').addEventListener('click', toggleTheme);
+    document.getElementById('btnGameTheme').addEventListener('click', () => {
+      toggleTheme();
+      if (gameState !== 'lobby') renderGame();
+    });
+
+    document.getElementById('btnStartGame').addEventListener('click', startMatch);
+    document.getElementById('btnBackToLobby').addEventListener('click', () => {
+      if (netMode === 'guest') {
+        destroyPeerSession();
+        setNetModeUI('local');
+      }
+      returnToLobby();
+    });
+    document.getElementById('btnSummaryLobby').addEventListener('click', () => {
+      if (netMode === 'guest') {
+        destroyPeerSession();
+        setNetModeUI('local');
+      }
+      returnToLobby();
+    });
+
+    document.getElementById('btnNextRound').addEventListener('click', () => {
+      if (netMode === 'guest') return;
+      if (gameState === 'round_over') {
+        roundNumber++;
+        setupRound();
+      } else if (gameState === 'match_over') {
+        startMatch();
+      }
+    });
+
+    document.getElementById('btnPuAllOn').addEventListener('click', () => {
+      if (netMode === 'guest') return;
+      config.enabledPowerups = new Set(POWERUP_DEFS.map(p => p.id));
+      renderLobbyPowerups();
+      if (netMode === 'host') broadcastLobbyState();
+    });
+
+    document.getElementById('btnPuAllOff').addEventListener('click', () => {
+      if (netMode === 'guest') return;
+      config.enabledPowerups.clear();
+      renderLobbyPowerups();
+      if (netMode === 'host') broadcastLobbyState();
+    });
+
+    bindSettingButtons('scoreSettingGroup', v => { config.targetScore = Number(v); });
+    bindSettingButtons('speedSettingGroup', v => { config.speed = v; });
+    bindSettingButtons('wallSettingGroup', v => { config.walls = v; });
+    bindSettingButtons('itemFreqSettingGroup', v => { config.itemFreq = v; });
+
+    // Initialisierung
+    window.onload = () => {
+      renderLobbyPlayers();
+      renderLobbyArenas();
+      renderLobbyPowerups();
+
+      // Prüfen, ob ein Raum-Code im URL-Hash mitgegeben wurde (z.B. #BAU-7K9Q)
+      const hashCode = window.location.hash.replace('#', '').trim().toUpperCase();
+      if (hashCode && hashCode.startsWith('BAU-')) {
+        connectAsGuest(hashCode);
+      }
+
+      lastTimestamp = performance.now();
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
